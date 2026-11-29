@@ -54,13 +54,15 @@ async function tekshir(ids) {
   return { reja, xato };
 }
 
-// 2-qatordagi P/Z/AC formulalari — jadvalning O'Z ko'rinishida (lokal ajratuvchi bilan); qator raqami n ga almashtiriladi.
+// 2-qatordagi P/Z/AB/AC formulalari — jadvalning O'Z ko'rinishida (lokal ajratuvchi bilan); qator raqami n ga almashtiriladi.
+// 30.11.2026: AB (Hisob_qiymati) qo'shildi — 28.11 da bo'lingan 36 ta B qatorda u formula emas, ota do'konning eski
+// qiymati (374 130 900) bo'lib qolgan edi; xaritadagi umumiy qiymat 6,67 mlrd so'mga ortiq ko'rinardi.
 async function formulaNamuna() {
   const r = (await G.oraliqOqi(env.aksBazaId, DK_V, 'A2:AD2', env.googleKey, 'FORMULA'))[0] || [];
   const al = (f, n) => s(f).replace(/(\$?[A-Z]{1,2})2\b/g, '$1' + n);   // $AD2 → $ADn, F2 → Fn (05_Tolovlar!$D$2 — $ dan keyin 2 emas, tegilmaydi)
-  const P = s(r[15]), Z = s(r[25]), AC = s(r[28]);
-  if (!/^=/.test(P) || !/^=/.test(Z) || !/^=/.test(AC)) throw new S.Xato('01_Dokonlar 2-qatorda P/Z/AC formulalari topilmadi — bo\'lish to\'xtatildi.');
-  return { P: n => al(P, n), Z: n => al(Z, n), AC: n => al(AC, n) };
+  const P = s(r[15]), Z = s(r[25]), AB = s(r[27]), AC = s(r[28]);
+  if (!/^=/.test(P) || !/^=/.test(Z) || !/^=/.test(AB) || !/^=/.test(AC)) throw new S.Xato('01_Dokonlar 2-qatorda P/Z/AB/AC formulalari topilmadi — bo\'lish to\'xtatildi.');
+  return { P: n => al(P, n), Z: n => al(Z, n), AB: n => al(AB, n), AC: n => al(AC, n) };
 }
 
 // 28.11.2026 10:22 da bo'lingan 36 ta B qator: Z va AC «,» bilan yozilgani uchun #ERROR!. Bu amal A/B qatorlarning P/Z/AC
@@ -72,11 +74,11 @@ async function dokonBolishTuzat([kodSes]) {
   const R = await V.qatorlar(DK_V);
   const f = []; const ids = [];
   R.forEach(z => { const id = s(z.x[0]).trim(); if (!/-\d+[AB]$/.test(id)) return; ids.push(id);
-    f.push({ varaq: DK_V, katak: 'P' + z.n, qiymat: [[NAM.P(z.n)]] }); f.push({ varaq: DK_V, katak: 'Z' + z.n, qiymat: [[NAM.Z(z.n)]] }); f.push({ varaq: DK_V, katak: 'AC' + z.n, qiymat: [[NAM.AC(z.n)]] }); });
+    f.push({ varaq: DK_V, katak: 'P' + z.n, qiymat: [[NAM.P(z.n)]] }); f.push({ varaq: DK_V, katak: 'Z' + z.n, qiymat: [[NAM.Z(z.n)]] }); f.push({ varaq: DK_V, katak: 'AB' + z.n, qiymat: [[NAM.AB(z.n)]] }); f.push({ varaq: DK_V, katak: 'AC' + z.n, qiymat: [[NAM.AC(z.n)]] }); });
   if (!f.length) throw new S.Xato('A/B qator topilmadi.');
   await G.yoz(env.aksBazaId, f, env.googleKey);
   await kut(tetik.varaqlarYangila([DK_V]).catch(e => console.error('ko\'zgu (tuzat):', e.message)), 20000);
-  return { ok: true, soni: ids.length, namuna: { Z: NAM.Z(999).slice(0, 60), AC: NAM.AC(999).slice(0, 60) } };
+  return { ok: true, soni: ids.length, namuna: { Z: NAM.Z(999).slice(0, 60), AB: NAM.AB(999).slice(0, 60), AC: NAM.AC(999).slice(0, 60) } };
 }
 
 async function dokonBolishKorish([kodSes, ids]) {
@@ -110,14 +112,14 @@ async function dokonBolish([kodSes, ids]) {
   const qatorlar = t.reja.map((r, i) => {
     const n = bosh + i, q = r.x.slice(0, 30); while (q.length < 30) q.push('');
     q[0] = r.id + 'B'; q[4] = r.no + 'B'; q[5] = r.yarim; q[6] = BOLISH_BAZA; q[14] = izoh;
-    q[15] = NAM.P(n); q[25] = NAM.Z(n); q[28] = NAM.AC(n);
+    q[15] = NAM.P(n); q[25] = NAM.Z(n); q[27] = NAM.AB(n); q[28] = NAM.AC(n);
     return q.map(v => v == null ? '' : v);
   });
   await G.yoz(env.aksBazaId, yoz, env.googleKey);
   const r1 = await G.qatorlarQoshR(env.aksBazaId, DK_V, bosh, qatorlar, env.googleKey);
   if (r1 !== bosh) {   // append boshqa qatordan boshlagan bo'lsa — formulalarni haqiqiy qator raqami bilan qayta yozish
     const f = []; t.reja.forEach((r, i) => { const n = r1 + i;
-      f.push({ varaq: DK_V, katak: 'P' + n, qiymat: [[NAM.P(n)]] }); f.push({ varaq: DK_V, katak: 'Z' + n, qiymat: [[NAM.Z(n)]] }); f.push({ varaq: DK_V, katak: 'AC' + n, qiymat: [[NAM.AC(n)]] }); });
+      f.push({ varaq: DK_V, katak: 'P' + n, qiymat: [[NAM.P(n)]] }); f.push({ varaq: DK_V, katak: 'Z' + n, qiymat: [[NAM.Z(n)]] }); f.push({ varaq: DK_V, katak: 'AB' + n, qiymat: [[NAM.AB(n)]] }); f.push({ varaq: DK_V, katak: 'AC' + n, qiymat: [[NAM.AC(n)]] }); });
     await G.yoz(env.aksBazaId, f, env.googleKey);
   }
   // 3) jurnal
