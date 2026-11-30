@@ -6,6 +6,8 @@
 const DS = require('./docs_shablon');
 const SP = require('./shablon_pdf');
 const MI = require('./mijoz_imzo');
+const PDF = require('./pdf');
+const XP = require('./xat_pdf');
 
 const s = v => String(v == null ? '' : v);
 const SHABLON = {
@@ -82,6 +84,8 @@ async function sotuvHujjat(r, mr, jad, opt) {
     "Muddatli to'lov oyi (raqam bilan)": String(oy), "Muddatli to'lov oyi (so'z bilan)": sozBilan(oy),
     "Har oyning to'lov sanasi": s(r[12] || '')
   };
+  // 30.11.2026: namunada raqam va sana yo'q — bo'sh chiziq (hujjat haqiqiy deb o'ylanmasin)
+  if (opt.namuna) { T['Shartnoma raqami'] = '____'; T['Shartnoma sanasi'] = '____ ______________ 20____ йил'; }
   const sh = await DS.olId(tid), m = sh.model, body = m.el;
   if (!mr[18]) DS.replaceText(body, ',?\\s*<<Xonadon>>\\s*-?\\s*хонадон', '');
   if (!mr[17]) DS.replaceText(body, ',?\\s*<<Uy>>\\s*-?\\s*уй', '');
@@ -101,8 +105,52 @@ async function sotuvHujjat(r, mr, jad, opt) {
   }
   MI.mijozQoida(m, { tur: 'shartnoma', imzo: 'Харидор', raqam: r[0], rol: 'Харидор', ism: s(mr[2]) }).forEach(x => bosh.push(x));   // varaq raqami, har varaqda mijoz imzosi, Ф.И.Ш. chizig'i
   const qolgan = DS.qolganBelgilar(body);
-  const r2 = await SP.yasa(m);
+  const r2 = opt.namuna ? await namunaYasa(m, opt.namuna) : await SP.yasa(m);
   return { pdf: r2.pdf, bet: r2.bet, qolgan, bosh, nom: opt.nom, shablon: { id: sh.id, nom: sh.nom, modifiedTime: sh.modifiedTime } };
 }
 
-module.exports = { sotuvHujjat, sozBilan, sanaMatn, telPlus, telNorm, rx, fmt, num, bandOchir, SHABLON, OYLAR };
+// ────────────────────────────────────────────────────────── НАМУНА (30.11.2026, direktor qarori)
+// Mijoz «shartnoma shablonini bering» desa — sotuvchi do'kon kartasidan bir tugma bilan chiqaradi.
+// Matn haqiqiy shartnomaning O'ZI (shu funksiya, shu shablon) — farqi faqat ko'rinishda:
+//   · har betda qiyshiq «НАМУНА» suv belgisi;  · tepada ogohlantirish;  · oxirida e'tiroz varag'i.
+// Xaridorning shaxsiy maydonlari chaqiruvchida bo'sh chiziq qilib beriladi, raqam va sana qo'yilmaydi.
+// Bazaga hech narsa yozilmaydi. O'lchamlar KAT ga ko'paytirilgan (XP.kattalashtir dan keyin qo'shiladi).
+const K = XP.KAT;
+function namunaQism(izoh) {
+  const suv = '<div style="position:fixed;left:0;top:42%;width:100%;text-align:center;font-size:' + 46 * K + 'pt;'
+    + 'color:rgba(176,0,32,0.09);font-weight:700;letter-spacing:' + 1 * K + 'pt;white-space:nowrap;transform:rotate(-26deg)">НАМУНА</div>';
+  const tepa = '<div style="position:fixed;left:0;right:0;top:' + 6 * K + 'pt;text-align:center;font-size:' + 8 * K + 'pt;'
+    + 'color:#B00020;font-weight:700">НАМУНА — шартнома эмас. Рақами, санаси, имзоси ва кучи йўқ.' + (izoh ? ' ' + izoh : '') + '</div>';
+  return suv + tepa;
+}
+const ET_SATR = 14;
+function etirozSahifa() {
+  const p = (x, st) => '<p style="margin:0;font-size:' + 11 * K + 'pt;' + (st || '') + '">' + x + '</p>';
+  let h = '<div class="ust" style="break-before:page"><div class="ich">'
+    + p('ЭЪТИРОЗ ВА САВОЛЛАР ВАРАҒАСИ', 'text-align:center;font-weight:700;font-size:' + 13 * K + 'pt')
+    + p('&nbsp;')
+    + p('Шартноманинг қайси бандига эътирозингиз ёки саволингиз бўлса — банд рақамини ва фикрингизни ёзинг. '
+      + 'Варақани сотув бўлимига қайтаринг. Эътирозларингиз директор ва юрист томонидан кўриб чиқилади, жавоб 3 иш куни ичида берилади.')
+    + p('&nbsp;')
+    + '<table style="width:100%;border-collapse:collapse;font-size:' + 11 * K + 'pt">'
+    + '<tr><td style="border:' + 0.75 * K + 'pt solid #000;padding:' + 4 * K + 'pt;width:18%;font-weight:700">Банд рақами</td>'
+    + '<td style="border:' + 0.75 * K + 'pt solid #000;padding:' + 4 * K + 'pt;font-weight:700">Эътироз ёки савол</td></tr>';
+  for (let i = 0; i < ET_SATR; i++) {
+    h += '<tr><td style="border:' + 0.75 * K + 'pt solid #000;padding:' + 9 * K + 'pt"></td>'
+      + '<td style="border:' + 0.75 * K + 'pt solid #000;padding:' + 9 * K + 'pt"></td></tr>';
+  }
+  h += '</table>' + p('&nbsp;')
+    + p('Ф.И.Ш. ______________________________________________')
+    + p('&nbsp;') + p('Телефон ______________________   Сана «____» ______________ 20____ йил')
+    + p('&nbsp;') + p('Имзо ______________________') + '</div></div>';
+  return h;
+}
+async function namunaYasa(m, nm) {
+  const h = SP.html(m);
+  const qosh = namunaQism(nm && nm.izoh) + ((nm && nm.etirozsiz) ? '' : etirozSahifa());
+  const h2 = h.replace('</body>', qosh + '</body>');
+  const pdf = await PDF.yasa(h2, '', { scale: 1 / K, printBackground: true, skript: SP._skript(m) });
+  return { pdf, bet: XP.betSoni(pdf) };
+}
+
+module.exports = { sotuvHujjat, namunaYasa, etirozSahifa, sozBilan, sanaMatn, telPlus, telNorm, rx, fmt, num, bandOchir, SHABLON, OYLAR };

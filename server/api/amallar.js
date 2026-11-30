@@ -191,6 +191,7 @@ Object.assign(A, require('./topshirish'));
 // ✂ dokonBolishKorish / dokonBolish — 36 do'konni A/B ga bo'lish (direktor, 28.11.2026)
 Object.assign(A, require('./dokon_bolish'));
 Object.assign(A, require('./dokon_narx'));   // 28.11.2026: do'kon narxi va izohi (direktor)
+Object.assign(A, require('./namuna'));   // 30.11.2026: shartnoma namunasi (sotuvchi)
 // 🎲 ijroTekshirJavob (Ijro.gs) — tekshiruv qo'ng'irog'i javobi: 06p, 10, 06q (yozuv_yondi:ijro_tekshir bo'lsa), aks holda eski tizim
 // 📒 ijroUzrli (direktor — 06q K:M) va ijroTushuntir (xodim — 06q N:O) — 26.10.2026 dan serverda, shu bayroq bilan
 Object.assign(A, require('./ijro_yoz'));
