@@ -8,6 +8,8 @@
 // 23.10.2026 direktor qarori: XAT MUHLATI 1 ISH KUNI (api/qadam.js xatMuhlat/xatIshKun) — vaqt_yondi:ijro_kechki yoqilgach; quruq sinovda eski qoida (solishtirish uchun).
 // opt.quruq — yozmaydi, yubormaydi: nima bo'lishini qaytaradi; bugun eski tizim allaqachon bajargan bo'lsa — uning natijasi bilan solishtiradi (aks-vaqt sinov).
 // opt.varaq / opt.tgYoq — nusxa varaqqa haqiqiy yozuv, Telegram'siz (aks-yozuv-sinov ijrokun).
+// opt.xodimXabarsiz — 30.11.2026 direktor qarori: ijroKechki 16:55 da faqat YOZADI (06r, 06q, zinapoya), xodimga qisqa xabar yubormaydi —
+//   xodim o'z ro'yxatini 17:00 da lib/ijro_hisobot.js xodimgaKunlik dan to'liq, odam tushunadigan matnda oladi.
 // Eski tizimdan farqi (yetkazish, matn emas): Telegram 4096 belgidan uzun xabarni rad etadi — qadamKechki xabari uzun bo'lsa qatorlar bo'yicha bo'lib yuboriladi
 // (eski tizimda butun trigger xato bilan tugardi va direktorga hech narsa bormasdi).
 'use strict';
@@ -174,7 +176,7 @@ async function ijroKechki(kod, opt = {}) {
   let jami = 0;
   for (const x of UU) { const Lx = yangi[x.fish] || []; if (!Lx.length) continue; jami += Lx.length;
     const S2 = iy.ijroOySon(L06, x.fish, oy);
-    if (x.tg) await Y.chat(x.tg, x.fish, '📒 <b>Bugungi qoidabuzarliklar</b> — ' + dmy(bugun) + '\n' + Lx.map(z => '• ' + z.nomi + (z.no ? ' (' + z.no + ')' : '') + ' — ' + esc(z.tafsilot)).join('\n')
+    if (x.tg && !opt.xodimXabarsiz) await Y.chat(x.tg, x.fish, '📒 <b>Bugungi qoidabuzarliklar</b> — ' + dmy(bugun) + '\n' + Lx.map(z => '• ' + z.nomi + (z.no ? ' (' + z.no + ')' : '') + ' — ' + esc(z.tafsilot)).join('\n')
       + '\n\nBu oy: <b>' + S2.ball + '</b> ball. Sababini ilovada «📒 Ijro intizomi» da yozing.');
     if (!opt.quruq && !opt.tgYoq) await iy.ijroZina(kod, x.fish, XD, L06).catch(e => console.error('ijroZina:', e.message));
   }
@@ -201,7 +203,7 @@ async function ijroKechki(kod, opt = {}) {
     }
     if (!Lx.length) continue; jami += Lx.length;
     const S2 = iy.ijroOySon(L06, f, oy);
-    if (x.tg) await Y.chat(x.tg, f, '📒 <b>Muddati o\'tgan topshiriqlar</b> — ' + dmy(bugun) + '\n' + Lx.map(z => '• ' + (z.no ? z.no + ' — ' : '') + esc(z.tafsilot)).join('\n')
+    if (x.tg && !opt.xodimXabarsiz) await Y.chat(x.tg, f, '📒 <b>Muddati o\'tgan topshiriqlar</b> — ' + dmy(bugun) + '\n' + Lx.map(z => '• ' + (z.no ? z.no + ' — ' : '') + esc(z.tafsilot)).join('\n')
       + '\n\nBu oy: <b>' + S2.ball + '</b> ball. Topshiriqni bajaring yoki ilovada «📒 Ijro intizomi» da sababini yozing.');
     if (!opt.quruq && !opt.tgYoq) await iy.ijroZina(kod, f, XD, L06).catch(e => console.error('ijroZina:', e.message));
   }

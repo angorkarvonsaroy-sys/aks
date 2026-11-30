@@ -9,15 +9,18 @@
 //   top_avto    — Topshiriq.gs topAvto (har 2 soatda): api/top_avto.js topAvto (yozuv_yondi:top_avto va Koprik ≥ 1.5 bo'lsa serverda; aks holda
 //                 eski tizimning o'zi — ko'prik topHozir). Direktor kodi bilan (Telegram / koprikSkanNaz uchun eski tizim sessiyasi).
 //   top_ertalab — topErtalab (08:30): har xodimga bugungi ochiq topshiriqlari (Telegram — koprikTgChat); 10 Google'dan yangi.
-//   top_kechki  — topKechki (20:10): direktorga kun yakuni — kim nechta bajardi / qoldi / muddati o'tgan (tgYubor_ — koprikTgYubor).
 //   und_ertalab — undErtalabYubor (09:00, 12.11.2026 dan yakshanba ham): lib/ertalab.js — undiruvchilarga ertalabki topshiriq, 07c_Ertalab_svod, direktorga svod.
 //   mon_eslatma — monEslatmaYubor (09:10, yakshanbadan tashqari): lib/ertalab.js — skansiz yangi shartnomalar eslatmasi.
 //   xat_ertalab     — xatErtalab (07:30, 24.11.2026 direktor qarori): lib/kechikkan.js — bugun muhlati tugaydigan va muhlati o'tgan xatlar —
 //                     direktorga ro'yxat, har xodimga faqat o'ziniki. Eski 17:00 xabari olib tashlandi: pochta 17:00 da yopiladi, ulgurish imkonsiz edi.
 //   xat_natija      — xatNatija (18:30): lib/kechikkan.js — kun yakuni: bugun yetkazilgani ✅ va yetkazilmagani ❌ (direktorga va har xodimga).
 //   bekor_kechikkan — bekorKechikkanTekshir (17:15): lib/kechikkan.js — bekor qilish skanlari kechikkan (xodimga, ≥2 ish kuni — direktorga).
-//   qadam_kechki — qadamKechki (18:00): lib/ijro_kun.js — direktorga «🌙 Bugungi ish natijasi» (reja bajarilmagan bo'lsa).
-//   ijro_kechki  — ijroKechki (18:15): lib/ijro_kun.js — 06r kunlik ijro, 06q qoidabuzarliklar, xodimlarga Telegram, zinapoya.
+//   ijro_kechki  — ijroKechki (16:55): lib/ijro_kun.js — 06r kunlik ijro, 06q qoidabuzarliklar, zinapoya. Faqat YOZADI (xodimXabarsiz).
+//   ijro_xodim   — (17:00, 30.11.2026 DIREKTOR QARORI): lib/ijro_hisobot.js — HAR xodimga o'zining kun yakuni: bajarilmagan ishlarining
+//                  HAMMASI (qisqartirilmaydi), mijoz ismi bilan, nega muhimligi, pog'onasi va keyingi pog'onada nima bo'lishi; hammasini
+//                  bajargan bo'lsa — ijro %, toza kunlar, xodimlar orasidagi o'rni, yil oxiri taqdiri. Har kuni ketadi.
+//   ijro_direktor — (17:15, 30.11.2026 DIREKTOR QARORI): lib/ijro_hisobot.js — direktorga BITTA ro'yxat (topshiriq + undiruv rejasi birga),
+//                  eng yomoni birinchi, hisobot tilida. Shu qaror bilan OLIB TASHLANDI: top_kechikdi (har 30 daqiqa), qadam_kechki (18:00), top_kechki (20:10).
 //   yurist_kunlik — yuristKunlik (20:05): lib/kunlik_xabar.js — direktorga «⚖ Yurist bo'limi».
 //   taminot_eslatma — taminotEslatma (dushanba 09:00): lib/kunlik_xabar.js — ta'minot dalolatnomasi eslatmasi.
 //   kechki_hisobot — kechkiHisobotYubor (20:00): lib/kunlik_xabar.js — guruhga kunlik (+ shanba haftalik, oy oxiri oylik) hisobot (Koprik v1.16).
@@ -97,6 +100,8 @@ async function topErtalabIsh(kod, opt = {}) {
   return { ochiq: R.length, yuborildi, xato, kimlar: kimlar.join(', ') };
 }
 // Topshiriq.gs topKechki — direktor(lar)ga (tgYubor_); hech kimda bajarilgan/ochiq topshiriq bo'lmasa yuborilmaydi
+// 30.11.2026: top_kechki (20:10) ISHLAR dan olib tashlandi — mazmuni 17:15 dagi ijro_direktor hisobotiga qo'shildi.
+// Funksiya o'chirilmadi: eski matnni solishtirish kerak bo'lsa qo'l bilan chaqirish uchun turadi (jadval uni chaqirmaydi).
 async function topKechkiIsh(kod, opt = {}) {
   const TP = require('../api/topshiriq_yoz')._ichki, J = require('./jurnallar'), koprik = require('../api/koprik');
   const t = toshkent(), bugun = t.dmyHm.slice(0, 10);
@@ -125,11 +130,12 @@ const ISHLAR = [
   { nom: 'kut_eslatma', fn: 'kutEslatma', tavsif: '⏳ Direktorga: 3 kundan ortiq javob kutayotgan so\'rovlar (13.11.2026 qarori)', har: 'kun:08:45', eski: 'yo\'q — yangi ish (13.11)', ish: (kod, opt) => require('./kutilmoqda_eslatma').eslatma(kod, opt) },
   { nom: 'mon_eslatma', fn: 'monEslatmaYubor', tavsif: '📎 Skansiz shartnoma eslatmasi (monEslatmaYubor)', har: 'kun:09:10', eski: 'monEslatmaYubor — har kuni 09:10', ish: (kod, opt) => ER.monEslatma(kod, opt) },
   { nom: 'top_ertalab', fn: 'topErtalab', tavsif: '☀️ Xodimlarga bugungi topshiriqlar (topErtalab)', har: 'kun:08:30', eski: 'topErtalab — har kuni 08:30', ish: topErtalabIsh },
-  { nom: 'top_kechikdi', fn: 'topKechikdiTekshir', tavsif: '⏰ Muddati o\'tgan topshiriq → direktorga darhol xabar (18.11.2026 qarori)', har: 'daq:30', eski: 'yo\'q — yangi ish (18.11)',
-    ish: (kod, opt) => require('./top_kechikdi').tekshir(kod, opt) },
-  { nom: 'top_kechki', fn: 'topKechki', tavsif: '📌 Direktorga kun yakuni (topKechki)', har: 'kun:20:10', eski: 'topKechki — har kuni 20:10', ish: topKechkiIsh },
-  { nom: 'qadam_kechki', fn: 'qadamKechki', tavsif: '🌙 Direktorga bugungi ish natijasi (qadamKechki)', har: 'kun:18:00', eski: 'qadamKechki — har kuni 18:00', ish: (kod, opt) => IK.qadamKechki(kod, opt) },
-  { nom: 'ijro_kechki', fn: 'ijroKechki', tavsif: '📒 Kunlik ijro + qoidabuzarliklar (ijroKechki)', har: 'kun:18:15', eski: 'ijroKechki — har kuni 18:15', ish: (kod, opt) => IK.ijroKechki(kod, opt) },
+  { nom: 'ijro_kechki', fn: 'ijroKechki', tavsif: '📒 Kunlik ijro + qoidabuzarliklar — YOZUV (06r, 06q, zinapoya)', har: 'kun:16:55', eski: 'ijroKechki — har kuni 18:15 (30.11.2026 dan 16:55 — hisobotlar undan keyin)',
+    ish: (kod, opt) => IK.ijroKechki(kod, Object.assign({ xodimXabarsiz: true }, opt)) },
+  { nom: 'ijro_xodim', fn: 'ijroXodimKunlik', tavsif: '🔔 Xodimga o\'z kun yakuni — bajarilmagan ishlarining hammasi + pog\'onasi (30.11.2026 qarori)', har: 'kun:17:00', eski: 'yo\'q — yangi ish (30.11)',
+    ish: (kod, opt) => require('./ijro_hisobot').xodimgaKunlik(kod, opt) },
+  { nom: 'ijro_direktor', fn: 'ijroDirektorKunlik', tavsif: '👔 Direktorga ijro intizomi — bitta ro\'yxat, eng yomoni birinchi (30.11.2026 qarori; 18:00 + 18:15 + 20:10 o\'rniga)', har: 'kun:17:15', eski: 'yo\'q — yangi ish (30.11)',
+    ish: (kod, opt) => require('./ijro_hisobot').direktorgaKunlik(kod, opt) },
   { nom: 'yurist_kunlik', fn: 'yuristKunlik', tavsif: '⚖ Direktorga yurist bo\'limi xabari (yuristKunlik)', har: 'kun:20:05', eski: 'yuristKunlik — har kuni 20:05', ish: (kod, opt) => KX.yuristKunlik(kod, opt) },
   { nom: 'taminot_eslatma', fn: 'taminotEslatma', tavsif: '📦 Ta\'minot haftalik dalolatnoma eslatmasi (taminotEslatma)', har: 'hafta:1:09:00', eski: 'taminotEslatma — har dushanba 09:00', ish: (kod, opt) => KX.taminotEslatma(kod, opt) },
   { nom: 'kechki_hisobot', fn: 'kechkiHisobotYubor', tavsif: '🏢 Guruhga kunlik/haftalik/oylik hisobot (kechkiHisobotYubor)', har: 'kun:20:00', eski: 'kechkiHisobotYubor — har kuni 20:00', ish: (kod, opt) => KX.kechkiHisobot(kod, opt) },
