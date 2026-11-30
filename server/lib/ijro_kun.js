@@ -26,7 +26,10 @@ const { xodimTeng } = require('./xodim');
 const { qisqaIsm } = require('./ism');
 const koprik = require('../api/koprik');
 
-const IJRO_KUN = '06r_Ijro_kun', IJRO_BOSH = '2026-10-14', IJRO_BOSH_XODIM = '2026-10-19';
+// 30.11.2026 DIREKTOR QARORI: 01.12.2026 dan jazo hisobi NOLDAN boshlanadi — «ertadan hamma yangi ishchi bo'lib ishga kiradi».
+// Eski ishchining qoidabuzarligi yangi ishchiga yozilmaydi. MA'LUMOTGA TEGILMAYDI: topshiriq muddatlari, xatlar, mijoz ishlari,
+// undiruv prognozi — hammasi o'z holicha qoladi; faqat shu sanadan OLDINGI muddat/xat uchun ball yozilmaydi.
+const IJRO_KUN = '06r_Ijro_kun', IJRO_BOSH = '2026-12-01', IJRO_BOSH_XODIM = '2026-12-01';
 const IJRO_TEKSHIR_SONI = 2, IJRO_TEKSHIR_TAKROR_KUN = 14, QD_OTKAZ_CHEGARA = 3;
 const IJRO_TEK_CHORA = ['Телефон', 'Ташриф (манзилига бориб)', 'Офисда суҳбат'];
 const KECHKI_TUR = ['reja', 'nazorat', 'otkaz', 'xat', 'xat3', 'top', 'tasdiq', 'yuqabul', 'yubosqich'];   // faqat ijroKechki yozadigan turlar

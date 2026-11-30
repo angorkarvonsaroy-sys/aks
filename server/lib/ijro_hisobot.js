@@ -22,7 +22,7 @@ const { qisqaIsm } = require('./ism');
 const koprik = require('../api/koprik');
 
 const TG_MAX = 3900;
-const IJRO_BOSH = '2026-10-14', IJRO_BOSH_XODIM = '2026-10-19';
+const IJRO_BOSH = '2026-12-01', IJRO_BOSH_XODIM = '2026-12-01';   // 30.11.2026 qarori — jazo hisobi 01.12 dan noldan (lib/ijro_kun.js ga mos)
 const KUN_NOM = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
 const ZINA = [1, 3, 5];   // api/qadam.js IJRO_ZINA — pog'onalar (1 ball ogohlantirish · 3 ball yozma tushuntirish · 5 ball intizomiy jazo)
 
@@ -89,7 +89,7 @@ async function yig(kod, opt = {}) {
 
   const R = [];
   for (const x of XO) {
-    const f = x.fish, ish = [];
+    const f = x.fish, ish = [], eski = [];   // ish — jazoga kiradi (01.12 dan keyin); eski — 01.12 dan oldin berilgan, BALL YOZILMAYDI, lekin ro'yxatda turadi
     // --- undiruvchi: kunlik reja, nazorat, o'tkazilgan
     const h = x.undiruvchi ? H[f] : null;
     let foizBugun = null;
@@ -100,29 +100,33 @@ async function yig(kod, opt = {}) {
       if (h.otkaz.length > 3) ish.push({ tur: 'otkaz', bosh: 'O\'tkazib yuborilgan mijozlar', matn: h.otkaz.length + ' ta:\n      ' + bolib(h.otkaz.map(o => esc(o.no) + (mijoz(o.no) ? ' ' + esc(mijoz(o.no)) : '') + ' — «' + esc(o.sabab) + '»'), 1), son: h.otkaz.length });
     }
     // --- yetkazilmagan xatlar (muhlati o'tganlar)
-    const XL = [];
-    for (const h2 of Xj.filter(z => z.holati === 'Tayyorlandi' && S[z.no] && xodimTeng(S[z.no].undiruvchi, f) && X.xatIso(z.sana) <= bugun && X.xatIso(z.sana) >= IJRO_BOSH)) {
+    const XL = [], XE = [];
+    for (const h2 of Xj.filter(z => z.holati === 'Tayyorlandi' && S[z.no] && xodimTeng(S[z.no].undiruvchi, f) && X.xatIso(z.sana) <= bugun)) {
       const rad = /^Rad\|(\d{2})\.(\d{2})\.(\d{4})/.exec(s(h2.tek));
       const bosh = rad ? rad[3] + '-' + rad[2] + '-' + rad[1] : X.xatIso(h2.sana);
       const ik = q.xatIshKun(bosh, bugun); if (ik < 1) continue;
-      XL.push({ no: h2.no, raqam: h2.raqam, nom: q.qdXatNom(h2), ik, muhlat: q.xatMuhlat(bosh) });
+      (bosh >= IJRO_BOSH ? XL : XE).push({ no: h2.no, raqam: h2.raqam, nom: q.qdXatNom(h2), ik, muhlat: q.xatMuhlat(bosh), sana: bosh });
     }
-    if (XL.length) { XL.sort((a, b) => b.ik - a.ik);
-      ish.push({ tur: 'xat', bosh: 'Yetkazilmagan xatlar', son: XL.length,
-        qator: XL.map(z => esc(z.raqam) + ' — ' + esc(z.nom) + ' · ' + esc(z.no) + (mijoz(z.no) ? ' ' + esc(mijoz(z.no)) : '') + ' · muhlati ' + dmy(z.muhlat) + ' edi, ' + z.ik + ' ish kuni o\'tdi') }); }
+    const xatBlok = (A, bosh2) => ({ tur: 'xat', bosh: bosh2, son: A.length,
+      qator: A.sort((a, b) => b.ik - a.ik).map(z => esc(z.raqam) + ' — ' + esc(z.nom) + ' · ' + esc(z.no) + (mijoz(z.no) ? ' ' + esc(mijoz(z.no)) : '') + ' · ' + dmy(z.sana) + ' da chiqarilgan, hali yetkazilmagan') });
+    if (XL.length) ish.push(xatBlok(XL, 'Yetkazilmagan xatlar'));
+    if (XE.length) eski.push(xatBlok(XE, 'Yetkazilmagan xatlar (01.12 dan oldin chiqarilgan)'));
     // --- muddati o'tgan topshiriqlar (HAMMASI, qisqartirilmaydi)
     const bosh0 = x.undiruvchi ? IJRO_BOSH : IJRO_BOSH_XODIM;
-    const TL = T.filter(t => xodimTeng(t.kimga, f) && t.holati === 'Jarayonda' && TS.topIso(t.muddat) && TS.topIso(t.muddat) < hozir && TS.topIso(t.muddat) >= bosh0)
-      .map(t => ({ t, kun: Math.max(0, kunFarq(TS.topIso(t.muddat).slice(0, 10), bugun)) })).sort((a, b) => b.kun - a.kun);
+    const T0 = T.filter(t => xodimTeng(t.kimga, f) && t.holati === 'Jarayonda' && TS.topIso(t.muddat) && TS.topIso(t.muddat) < hozir)
+      .map(t => ({ t, kun: Math.max(0, kunFarq(TS.topIso(t.muddat).slice(0, 10), bugun)), yangi: TS.topIso(t.muddat) >= bosh0 })).sort((a, b) => b.kun - a.kun);
+    const TL = T0.filter(z => z.yangi), TE = T0.filter(z => !z.yangi);
     // bir xil sarlavhali topshiriqlar GURUHLANADI: sarlavha bir marta, mijozlar ro'yxati to'liq (hech biri qisqartirilmaydi) —
     // aks holda «Shartnoma skanini yuklang» 14 marta takrorlanib, hisobot 18 ming belgiga chiqadi va o'qilmaydi
-    if (TL.length) { const Gt = {}; TL.forEach(z => { const k = s(z.t.sarlavha) || '—'; (Gt[k] = Gt[k] || []).push(z); });
+    const kim = z => (z.t.no ? esc(z.t.no) + (mijoz(z.t.no) ? ' ' + esc(mijoz(z.t.no)) : '') : '');
+    const topBlok = (A0, bosh2) => { const Gt = {}; A0.forEach(z => { const k = s(z.t.sarlavha) || '—'; (Gt[k] = Gt[k] || []).push(z); });
       const nom = Object.keys(Gt).sort((a, b) => Gt[b].length - Gt[a].length || Gt[b][0].kun - Gt[a][0].kun);
-      const kim = z => (z.t.no ? esc(z.t.no) + (mijoz(z.t.no) ? ' ' + esc(mijoz(z.t.no)) : '') : '');
-      ish.push({ tur: 'top', bosh: 'Muddati o\'tgan topshiriqlar', son: TL.length,
+      return { tur: 'top', bosh: bosh2, son: A0.length,
         qator: nom.map(k => { const A = Gt[k];
           if (A.length === 1) return '«' + esc(k) + '»' + (kim(A[0]) ? ' · ' + kim(A[0]) : '') + ' · muddat ' + esc(s(A[0].t.muddat).slice(0, 10)) + (A[0].kun ? ', ' + A[0].kun + ' kun o\'tdi' : ', bugun o\'tdi');
-          return '«' + esc(k) + '» — <b>' + A.length + ' ta</b>, eng eskisi ' + A[0].kun + ' kun:\n      ' + bolib(A.map(z => kim(z) + ' (' + (z.kun ? z.kun + ' kun' : 'bugun') + ')'), 3); }) }); }
+          return '«' + esc(k) + '» — <b>' + A.length + ' ta</b>, eng eskisi ' + A[0].kun + ' kun:\n      ' + bolib(A.map(z => kim(z) + ' (' + (z.kun ? z.kun + ' kun' : 'bugun') + ')'), 3); }) }; };
+    if (TL.length) ish.push(topBlok(TL, 'Muddati o\'tgan topshiriqlar'));
+    if (TE.length) eski.push(topBlok(TE, 'Muddati 01.12 dan oldin bo\'lgan topshiriqlar'));
     // --- bugun 06q ga tushgan, yuqorida ko'rinmagan qoidabuzarliklar (yurist bosqichi, tasodifiy tekshiruv va h.k.)
     const bq = Lq.filter(r => xodimTeng(r.Xodim, f) && ijroIso(r.Sana) === bugun && r.Holati !== 'Uzrli');
     const BQ2 = bq.filter(r => ['reja', 'nazorat', 'otkaz', 'xat', 'xat3', 'top'].indexOf(s(r.Tur)) < 0);
@@ -139,13 +143,25 @@ async function yig(kod, opt = {}) {
     const ishKun = ishKunlari(bugun);
     const ballBugun = bq.reduce((a, r) => a + (Number(r.Ball) || 1), 0);
     R.push({ fish: f, ism: x.ism, tg: x.tg, undiruvchi: x.undiruvchi, yurist: x.huquq.indexOf('yurist') >= 0,
-      ish, ishSoni: ish.reduce((a, z) => a + (z.son || 1), 0), ball: Sn.ball, ballBugun, soni: Sn.soni, tushuntirishsiz: Sn.tushuntirishsiz,
+      ish, eski, ishSoni: ish.reduce((a, z) => a + (z.son || 1), 0), eskiSoni: eski.reduce((a, z) => a + (z.son || 1), 0),
+      ball: Sn.ball, ballBugun, soni: Sn.soni, tushuntirishsiz: Sn.tushuntirishsiz,
       pog: q.ijroPog(Sn.ball), foizBugun, foizOy, kunlar: K.length, ishKun, qbKun: qbKun.size, tozaKun: Math.max(0, ishKun - qbKun.size) });
   }
   // --- o'rin: ball kam → toza kun ko'p → oylik ijro yuqori
   const O = R.slice().sort((a, b) => a.ball - b.ball || b.tozaKun - a.tozaKun || (b.foizOy || 0) - (a.foizOy || 0));
   O.forEach((z, i) => { z.orin = i + 1; z.oldi = i ? O[i - 1] : null; });
   return { bugun, hk: hafta(bugun), oy, XD, R, O, QM };
+}
+
+// 01.12.2026 dan oldin berilgan ish: ro'yxatda turadi, lekin BALL YOZILMAYDI (30.11.2026 direktor qarori — «ertadan hamma yangi ishchi»)
+function eskiQosh(M, z) {
+  if (!z.eski.length) return;
+  M.push('');
+  M.push('📋 <b>Eski ish — ' + z.eskiSoni + ' ta.</b> Bu ishlar 01.12.2026 dan oldin berilgan, shuning uchun <b>ular uchun sizga ball yozilmaydi</b> — lekin mijoz ishi bo\'lgani uchun bajarilishi kerak:');
+  for (const w of z.eski) {
+    if (w.qator) { M.push('   <b>' + w.bosh + ' — ' + w.son + ' ta:</b>'); w.qator.forEach(q2 => M.push('      • ' + q2)); }
+    else M.push('   <b>' + w.bosh + ':</b> ' + w.matn);
+  }
 }
 
 // ================================================================== 17:00 — xodimning o'ziga
@@ -172,6 +188,7 @@ async function xodimgaKunlik(kod, opt = {}) {
       if (z.tushuntirishsiz) M.push('Hali ' + z.tushuntirishsiz + ' tasiga sababini yozmagansiz: ilovada «📒 Ijro intizomi» — sabab uzrli bo\'lsa ball hisobdan chiqadi.');
       M.push('');
       M.push('Xodimlar orasida hozir <b>' + z.orin + '-o\'rinda</b> turasiz (' + D.R.length + ' xodim ichida).');
+      eskiQosh(M, z);
     } else {
       toza++;
       M.push('🟢 <b>Bugungi ish yakuni</b> ' + sarlavha);
@@ -183,6 +200,7 @@ async function xodimgaKunlik(kod, opt = {}) {
         + (z.oldi ? ' Oldingizda — ' + esc(qisqaIsm(z.oldi.fish)) + ': ' + z.oldi.ball + ' ball, ' + z.oldi.tozaKun + ' toza kun.' : ' Hozir birinchi o\'rindasiz — ushlab turing.'));
       M.push('');
       M.push('Yil oxirida ijro intizomi bo\'yicha eng yaxshi natija ko\'rsatgan xodimlar taqdirlanadi. Hisob oy sayin emas, yil bo\'yi yuritiladi.');
+      eskiQosh(M, z);
     }
     if (!z.tg) continue;
     const n = await Y.chat(z.tg, z.fish, M.join('\n')); if (n) yuborildi++;
@@ -196,11 +214,12 @@ async function direktorgaKunlik(kod, opt = {}) {
   const D = await yig(kod, opt);
   const BEL = z => z.ish.length ? (z.pog >= 2 || z.ballBugun >= 3 ? '🔴' : '🟡') : (z.ball ? '🟡' : '🟢');   // bugun toza, lekin oyda balli bo'lsa — yashil emas
   const L = D.R.slice().sort((a, b) => b.ballBugun - a.ballBugun || b.ball - a.ball || b.ishSoni - a.ishSoni || a.fish.localeCompare(b.fish));
-  const jamiIsh = D.R.reduce((a, z) => a + z.ishSoni, 0), jamiBall = D.R.reduce((a, z) => a + z.ballBugun, 0);
+  const jamiIsh = D.R.reduce((a, z) => a + z.ishSoni, 0), jamiBall = D.R.reduce((a, z) => a + z.ballBugun, 0), jamiEski = D.R.reduce((a, z) => a + z.eskiSoni, 0);
   const kamchi = D.R.filter(z => z.ish.length).length;
   const M = ['👔 <b>Ijro intizomi — ' + dmy(D.bugun) + ', ' + KUN_NOM[D.hk] + '</b>',
-    'Xodim ' + D.R.length + ' ta · bajarilmagan ish <b>' + jamiIsh + '</b> ta · bugun yangi ball <b>' + jamiBall + '</b> · hammasini bajargan ' + (D.R.length - kamchi) + ' xodim', '',
-    '<b>Bir qarashda:</b>', L.map(z => BEL(z) + ' ' + esc(qisqaIsm(z.fish)) + ' — ' + (z.ish.length ? z.ishSoni + ' ta ish' : 'toza') + (z.ball ? ', ' + z.ball + ' ball' : '')).join(' · '), '',
+    'Xodim ' + D.R.length + ' ta · bajarilmagan ish <b>' + jamiIsh + '</b> ta · bugun yangi ball <b>' + jamiBall + '</b> · hammasini bajargan ' + (D.R.length - kamchi) + ' xodim'
+      + (jamiEski ? '\nEski ish (01.12 dan oldin berilgan, ball yozilmaydi): <b>' + jamiEski + '</b> ta'  : ''), '',
+    '<b>Bir qarashda:</b>', L.map(z => BEL(z) + ' ' + esc(qisqaIsm(z.fish)) + ' — ' + (z.ish.length ? z.ishSoni + ' ta ish' : 'toza') + (z.ball ? ', ' + z.ball + ' ball' : '') + (z.eskiSoni ? ' (+' + z.eskiSoni + ' eski)' : '')).join(' · '), '',
     '<b>Batafsil:</b>', ''];
   let n = 0;
   for (const z of L) {
@@ -208,12 +227,14 @@ async function direktorgaKunlik(kod, opt = {}) {
     const bosh = BEL(z) + ' <b>' + n + '. ' + esc(z.fish) + '</b> — ' + (z.undiruvchi ? 'undiruvchi' : z.yurist ? 'yurist' : 'xodim')
       + ' · bu oy ' + z.ball + ' ball' + (z.pog ? ' (' + z.pog + '-pog\'ona)' : '') + (z.foizBugun != null ? ' · bugungi ijro ' + z.foizBugun + '%' : '');
     M.push(bosh);
-    if (!z.ish.length) { M.push('   Bajarilmagan ish yo\'q. Bu oy ' + z.tozaKun + ' / ' + z.ishKun + ' kun toza.'); M.push(''); continue; }
+    if (!z.ish.length) M.push('   Bajarilmagan ish yo\'q. Bu oy ' + z.tozaKun + ' / ' + z.ishKun + ' kun toza.');
     for (const w of z.ish) {
       if (w.qator) { M.push('   <b>' + w.bosh + ' — ' + w.son + ' ta:</b>'); w.qator.forEach(q2 => M.push('      • ' + q2)); }
       else M.push('   <b>' + w.bosh + ':</b> ' + w.matn + (/[.»]$/.test(w.matn) ? '' : '.'));
     }
     if (z.tushuntirishsiz) M.push('   Sababi yozilmagan: ' + z.tushuntirishsiz + ' ta.');
+    if (z.eski.length) { M.push('   📋 <b>Eski ish (01.12 dan oldin berilgan, ball yozilmaydi) — ' + z.eskiSoni + ' ta:</b>');
+      for (const w of z.eski) { if (w.qator) { M.push('      ' + w.bosh + ' — ' + w.son + ' ta:'); w.qator.forEach(q2 => M.push('      • ' + q2)); } else M.push('      ' + w.bosh + ': ' + w.matn); } }
     M.push('');
   }
   M.push('Har xodimga o\'z ro\'yxati soat 17:00 da yuborildi — bajarilmagani, nega muhimligi va pog\'onasi bilan.');
