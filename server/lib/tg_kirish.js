@@ -284,6 +284,25 @@ async function pinXabar(ctx, m, chat, matn) {
   if (m.contact) {
     const ol = { remove_keyboard: true }, ism = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ');
     if (!m.from || m.contact.user_id !== m.from.id) { await yubor(ctx, chat, '❌ Faqat o\'zingizning raqamingizni tugma orqali yuboring.', ol); return { tur: 'kontakt', kim: ism, natija: 'begona raqam' }; }
+    // 01.12.2026 direktor qarori: QO'SHIMCHA raqam (07_Xodimlar V ustuni) — xodimning ikkinchi qurilmasi. Faqat XABAR oladi:
+    //   chat ID W ustuniga yoziladi, shundan keyin xodimga ketadigan har bir xabar bu raqamga ham boradi (api/koprik.js).
+    //   Tizimga kirish, PIN va kod bu raqamdan BERILMAYDI — telefon boshqa qo'lga o'tsa tizimga yo'l ochilmasin.
+    //   Asosiy raqam sifatida ro'yxatda turgan raqam bo'lsa — eski tartib ishlaydi (qo'shimcha deb qaralmaydi).
+    {
+      const QR = require('./qosh_raqam');
+      const y2 = await QR.qoshXodim(m.contact.phone_number);
+      if (y2 && !(await telXodim(m.contact.phone_number))) {
+        const tt = telKorin(m.contact.phone_number);
+        await TT.yozuv(ctx, T07 + ' W' + y2.qator + ' (' + y2.fish + ') ← qo\'shimcha Telegram ID ' + chat,
+          () => xodim07QatorYoz(y2.qator, y2.fish, [{ ustun: QR.U_QTG, qiymat: chat }]));
+        if (!ctx.quruq) QR.keshTashla();
+        await yubor(ctx, chat, '✅ <b>Qo\'shimcha raqam ulandi</b> (' + tt + ').\n\n'
+          + 'Shu telefonga ham AKS TIZIM xabarlari keladi: ertalabki topshiriqlar, kun yakuni hisoboti, xat ogohlantirishlari.\n\n'
+          + 'Bu raqam faqat xabar oladi — tizimga kirish avvalgi raqamingizda qoladi.', ol);
+        await direktorga(ctx, '📱 <b>' + TT.esc(y2.fish) + '</b> qo\'shimcha raqamini ulandi: <b>' + tt + '</b>.\nEndi unga xabarlar ikkala qurilmaga ham boradi.');
+        return { tur: 'kontakt', kim: y2.fish, nima: tt, natija: 'qo\'shimcha raqam ulandi — 07 W yozildi' };
+      }
+    }
     let kod = ctx.ulc || await redis.get('tg_ulc:' + chat);
     if (!kod) {
       kod = await pinKodTel(m.contact.phone_number);

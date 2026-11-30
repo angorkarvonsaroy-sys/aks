@@ -2,6 +2,8 @@
 -- Ko'zgu yangilangani zahoti bu ko'rinish ham yangi bo'ladi (nusxa saqlanmaydi).
 -- 07_Xodimlar ustunlari (0 dan): A=Xodim_ID, B=FISH, D=Lavozim, F=Telefon, K=Holat («Ishlayapti»), L=Kirish_kodi,
 --   S=Huquqlar (vergul bilan), T=PIN (tuz:sha256), U=Telegram_ID  (Kod.gs foydalanuvchiKod_, Pin.gs PIN_T=20, PIN_U=21)
+-- 01.12.2026 (direktor qarori): V=Qo'shimcha_telefon (direktor ilovadan kiritadi), W=Qo'shimcha_Telegram_ID (bot yozadi).
+--   Qo'shimcha raqam faqat XABAR oladi — tizimga kirish, PIN va kod faqat asosiy raqamda (lib/qosh_raqam.js).
 SET client_min_messages = warning;
 SET ROLE aks;
 
@@ -19,7 +21,9 @@ SELECT
   (SELECT array_agg(btrim(h)) FROM unnest(string_to_array(lower(coalesce(q.data->>18, '')), ',')) h WHERE btrim(h) <> '')
                                                                    AS huquqlar,
   coalesce(q.data->>19, '')                                        AS pin_iz,
-  coalesce(q.data->>20, '')                                        AS telegram_id
+  coalesce(q.data->>20, '')                                        AS telegram_id,
+  regexp_replace(coalesce(q.data->>21, ''), '\D', '', 'g')          AS qosh_tel,       -- V: qo'shimcha telefon (01.12.2026 qarori)
+  coalesce(q.data->>22, '')                                        AS qosh_tg         -- W: qo'shimcha Telegram ID (bot yozadi)
 FROM kozgu.qatorlar q
 WHERE q.varaq = '07_Xodimlar' AND q.qator_no >= 2 AND coalesce(q.data->>0, '') <> '';
 

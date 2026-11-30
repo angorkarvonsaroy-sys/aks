@@ -52,7 +52,24 @@ function jurnal(fn, ms, ok, xato, qayerda) {
 }
 // fn — eski tizimdagi funksiya nomi; kod — xodimning kirish kodi (sessiyasiz); args — qolgan argumentlar;
 // opt — { muddat: ms, urinish: n } (uzoq fon ishlari: masalan eski qaytaHujjatlar 40–70 s — bitta urinish, takror chaqirilsa Drive'da nusxalar ko'payadi)
+// 01.12.2026 direktor qarori: xodimga ketadigan Telegram xabari uning QO'SHIMCHA raqamiga ham boradi (lib/qosh_raqam.js).
+// Shu yerda — bitta joyda, shuning uchun ertalabki topshiriq, 17:00 hisoboti, xat ogohlantirishi va boshqa hamma xabar
+// o'zi ikkala qurilmaga ketadi; har bir xabarni alohida tuzatish kerak emas. Qo'shimcha yuborish xato bersa — e'tiborsiz
+// (asosiy xabar allaqachon ketgan, uni to'xtatib bo'lmaydi).
 async function chaqir(fn, kod, args, opt) {
+  const r = await chaqirBir(fn, kod, args, opt);
+  if (fn === 'koprikTgChat' && !(opt && opt.qoshYoq) && args && args[0]) {
+    try {
+      const QR = require('../lib/qosh_raqam');
+      const q2 = await QR.qoshId(args[0]);
+      if (q2) chaqirBir(fn, kod, [q2, args[1]], Object.assign({}, opt, { qoshYoq: true }))
+        .catch(e => console.error('qosh raqam (' + q2 + '):', e.message));
+    } catch (e) { console.error('qosh raqam:', e.message); }
+  }
+  return r;
+}
+
+async function chaqirBir(fn, kod, args, opt) {
   // 23.10.2026 Telegram 2-qadam: tg* funksiyalar serverning o'zidan (lib/telegram.js) — bayroq yozuv_yondi:tg va TG_TOKEN bo'lsa; aks holda avvalgidek Koprik
   const TG = require('../lib/telegram');
   if (TG.KOPRIK_ORNI[fn] && (await TG.serverda(fn))) { const t0 = Date.now(); let koprikka = false;

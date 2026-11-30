@@ -72,6 +72,7 @@ async function xodimlarOqi() {
   return (await V.qatorlar(T07)).filter(z => idN(z.x[US.id]) !== '').map(z => ({
     id: idN(z.r[US.id] || z.x[US.id]), fish: s(z.r[US.fish]).trim(), lavozim: s(z.r[US.lavozim]).trim(), holat: s(z.r[US.holat]).trim(),
     toliq: s(z.r[2]).trim(), tel: s(z.r[5]).trim(),   // C to'liq F.I.Sh., F telefon — ilovadan tahrirlanadi (xodimTahrir)
+    qoshTel: s(z.r[21]).trim(), qoshUlangan: !!s(z.r[22]).trim(),   // V qo'shimcha telefon, W qo'shimcha Telegram ID (01.12.2026) — chat ID ning o'zi ilovaga berilmaydi
     huquq: ajrat(s(z.r[US.huquq]).toLowerCase()),
   }));
 }
@@ -214,28 +215,38 @@ async function xodimTahrir([kodSes, d0]) {
   const toliq = ISM.toliqKirill(d.toliq);                                    // 14.11.2026: lotincha yozilgani kirillga, katta harfda
   const lavozim = ISM.lotinga(s(d.lavozim).replace(/\s+/g, ' ').trim());   // 14.11.2026: kirillcha yozilgani lotinga
   const tel = telRaqam(d.tel);
+  const qosh = telRaqam(d.qoshTel);   // 01.12.2026: qo'shimcha raqam — bo'sh bo'lishi mumkin
   if (!id) throw new S.Xato('Xodim tanlanmadi.');
   if (!lavozim) throw new S.Xato('Lavozimini yozing.');
   if (tel.length !== 9) throw new S.Xato('Telefon raqami 9 ta raqamdan iborat bo\'lsin (masalan 90 123 45 67).');
   if (toliq.length > 120) throw new S.Xato('To\'liq F.I.Sh. juda uzun.');
+  if (qosh && qosh.length !== 9) throw new S.Xato('Qo\'shimcha raqam ham 9 ta raqamdan iborat bo\'lsin (masalan 90 123 45 67), yoki bo\'sh qoldiring.');
+  if (qosh && qosh === tel) throw new S.Xato('Qo\'shimcha raqam asosiy raqam bilan bir xil bo\'lmasin — u boshqa telefon bo\'lishi kerak.');
 
   let natija;
   try {
     natija = await qulfBilan('07', async () => {
-      const R = await G.oraliqOqi(env.aksBazaId, T07, 'A2:S', env.googleKey);   // Google'dan YANGI
+      const R = await G.oraliqOqi(env.aksBazaId, T07, 'A2:W', env.googleKey);   // Google'dan YANGI (V, W — qo'shimcha raqam, 01.12.2026)
       const i = R.findIndex(r => idN(r[US.id]) === id);
       if (i < 0) throw new S.Xato('Xodim jadvalda topilmadi (ID ' + id + ').');
       const t2 = R.findIndex((r, j) => j !== i && idN(r[US.id]) !== '' && telRaqam(r[UQ.tel]) === tel);
       if (t2 >= 0) throw new S.Xato('Bu telefon raqami boshqa xodimda: ' + s(R[t2][US.fish]).trim());
+      if (qosh) { const t3 = R.findIndex((r, j) => idN(r[US.id]) !== '' && (telRaqam(r[UQ.tel]) === qosh || (j !== i && telRaqam(r[21]) === qosh)));
+        if (t3 >= 0) throw new S.Xato('Bu raqam allaqachon boshqa xodimda: ' + s(R[t3][US.fish]).trim() + '.'); }
       const r = R[i], fish = s(r[US.fish]).trim(), qator = i + 2;
-      const eski = { toliq: s(r[UQ.toliq]).trim(), lavozim: s(r[US.lavozim]).trim(), tel: telRaqam(r[UQ.tel]) };
+      const eski = { toliq: s(r[UQ.toliq]).trim(), lavozim: s(r[US.lavozim]).trim(), tel: telRaqam(r[UQ.tel]), qosh: telRaqam(r[21]) };
       const yoz = [];
       if (eski.toliq !== toliq) yoz.push({ varaq: T07, qator, ustun: 3, qiymat: toliq });
       if (eski.lavozim !== lavozim) yoz.push({ varaq: T07, qator, ustun: 4, qiymat: lavozim });
       if (eski.tel !== tel) yoz.push({ varaq: T07, qator, ustun: 6, qiymat: tel });
+      // 01.12.2026: V — qo'shimcha telefon. O'zgarsa yoki o'chirilsa W (ulangan qurilma) ham tozalanadi — aks holda eski
+      // telefon xabar olib yuraveradi. Sarlavhalar ham yoziladi (jadvalda ustun nomsiz turmasin).
+      if (eski.qosh !== qosh) { yoz.push({ varaq: T07, qator, ustun: 22, qiymat: qosh }, { varaq: T07, qator, ustun: 23, qiymat: '' },
+        { varaq: T07, qator: 1, ustun: 22, qiymat: 'Qoshimcha_telefon' }, { varaq: T07, qator: 1, ustun: 23, qiymat: 'Qoshimcha_Telegram_ID' }); }
       if (!yoz.length) throw new S.Xato('O\'zgarish yo\'q.');
       await G.xomYoz(env.aksBazaId, yoz, env.googleKey);   // RAW — telefon raqam bo'lib ketmasin
-      return { fish, qator, eski, ozgardi: yoz.map(z => z.ustun === 3 ? 'to\'liq F.I.Sh.' : z.ustun === 4 ? 'lavozim' : 'telefon') };
+      return { fish, qator, eski, qosh, ozgardi: yoz.filter(z => z.qator !== 1 && z.ustun !== 23)
+        .map(z => z.ustun === 3 ? 'to\'liq F.I.Sh.' : z.ustun === 4 ? 'lavozim' : z.ustun === 22 ? (qosh ? 'qo\'shimcha raqam' : 'qo\'shimcha raqam o\'chirildi') : 'telefon') };
     });
   } catch (e) {
     if (e instanceof G.RuxsatYoq) throw new S.Xato('Robotda jadvalga yozish huquqi yo\'q — hech narsa o\'zgarmadi.');
