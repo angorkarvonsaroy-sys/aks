@@ -85,14 +85,32 @@ async function topAvtoIsh(kod, opt = {}) {
 }
 // Topshiriq.gs topErtalab — matnlar aynan; xodim Telegram'siz bo'lsa yoki topshirig'i bo'lmasa — o'tkazib yuboriladi; yuborish xatosi e'tiborsiz (eski: try/catch)
 async function topErtalabIsh(kod, opt = {}) {
-  const TP = require('../api/topshiriq_yoz')._ichki, J = require('./jurnallar'), koprik = require('../api/koprik');
+  const TP = require('../api/topshiriq_yoz')._ichki, J = require('./jurnallar'), koprik = require('../api/koprik'), TS = require('./tasdiq');
   const XD = await TP.topXodimlar();
   const R = (await TP.topRowsYangi(TP.TOP_V)).L.map(J.topKor).filter(x => x.holati === 'Jarayonda');
   let yuborildi = 0, xato = 0, kimlar = []; const matnlar = [];
   for (const x of XD) {
     if (!x.tg) continue; const L = R.filter(t => t.kimga === x.fish); if (!L.length) continue;
-    const kech = L.filter(t => t.kechikkan).length;
-    const m = '☀️ <b>Bugungi topshiriqlaringiz: ' + L.length + ' ta</b>' + (kech ? ' (🔴 ' + kech + ' tasi muddati o\'tgan)' : '') + '\n' + L.slice(0, 12).map(t => '• ' + (t.kechikkan ? '🔴 ' : '') + t.sarlavha + (t.no ? ' · ' + t.no : '') + ' — ' + t.muddat).join('\n') + '\n\nAKS ilovasi → 📌 Topshiriqlar';
+    // 30.11.2026 direktor qarori: ro'yxat QISQARTIRILMAYDI (oldin slice(0,12) edi — 62 tasidan 12 tasi ko'rinardi).
+    // Bir xil sarlavhali topshiriqlar guruhlanadi, shartnoma raqami yetarli (ism yozilmaydi) — 62 ta ham ekranga sig'adi.
+    // Muddati 01.12.2026 dan oldin bo'lganlar «eski ish» bo'lib alohida turadi: ro'yxatda bor, lekin ball yozilmaydi.
+    const eskiBosh = '2026-12-01';
+    const sanaIso = tp => { const d = TS.topIso(tp.muddat); return d ? d.slice(0, 10) : ''; };
+    const yangi = L.filter(tp => !sanaIso(tp) || sanaIso(tp) >= eskiBosh), eski = L.filter(tp => sanaIso(tp) && sanaIso(tp) < eskiBosh);
+    const guruh = (A, qizilsiz) => { const G = {}; A.forEach(tp => { const k = s(tp.sarlavha) || '—'; (G[k] = G[k] || []).push(tp); });
+      return Object.keys(G).sort((u, v) => G[v].length - G[u].length).map(k => { const B = G[k];
+        if (B.length === 1) return '• ' + (B[0].kechikkan && !qizilsiz ? '🔴 ' : '') + k + (B[0].no ? ' · ' + B[0].no : '') + ' — ' + B[0].muddat;   // eski ish blokida 🔴 qo'yilmaydi — u ayb emas
+        const nos = []; for (let i = 0; i < B.length; i += 6) nos.push(B.slice(i, i + 6).map(z => s(z.no) || '—').join(', '));
+        return '• ' + k + ' — <b>' + B.length + ' ta</b>:\n   ' + nos.join('\n   '); }); };
+    const M = ['☀️ <b>Bugungi topshiriqlaringiz: ' + L.length + ' ta</b>'];
+    if (yangi.length) { const kech = yangi.filter(tp => tp.kechikkan).length;
+      if (eski.length) M.push('', '<b>Bugungi va muddati kelgan ish — ' + yangi.length + ' ta</b>' + (kech ? ' (🔴 ' + kech + ' tasi muddati o\'tgan)' : ''));
+      else if (kech) M[0] += ' (🔴 ' + kech + ' tasi muddati o\'tgan)';
+      M.push(...guruh(yangi)); }
+    if (eski.length) { M.push('', '📋 <b>Eski ish — ' + eski.length + ' ta.</b> 01.12.2026 dan oldin berilgan, ular uchun ball yozilmaydi — lekin mijoz ishi bo\'lgani uchun bajarilishi kerak:');
+      M.push(...guruh(eski, true)); }
+    M.push('', 'AKS ilovasi → 📌 Topshiriqlar');
+    const m = M.join('\n');
     if (opt.quruq) { matnlar.push({ kimga: x.fish, matn: m }); continue; }
     try { await koprik.chaqir('koprikTgChat', kod, [x.tg, m]); yuborildi++; kimlar.push(x.fish.split(' ')[0] + ' ' + L.length); } catch (e) { xato++; console.error('topErtalab tg:', x.fish, e.message); }
   }
