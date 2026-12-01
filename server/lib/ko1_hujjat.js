@@ -165,7 +165,9 @@ ${satr}${mot}    <p>Тўловларингиз ва қарздорлигинги
     <div class="imzo-qator">Мурожаат учун: «ANGOR KARVON SAROY» МЧЖ &nbsp;·&nbsp; директор — Ҳайдаров Камолиддин</div>
   </div>`;
 }
-// o.muhr (11.11.2026, direktor): muhr FAQAT direktor chiqargan varaqda bosiladi; boshqa xodim chiqarsa — muhr o'rnida «М.Ў.» belgisi turadi (muhr qo'lda bosiladi)
+// o.muhr: muhrli varaqda muhr bosiladi, muhrsizda uning o'rnida «М.Ў.» belgisi turadi (muhr qo'lda bosiladi).
+// 11.11.2026 da muhr faqat direktorga bosilardi; 01.12.2026 DIREKTOR QARORI bilan to'lov huquqi bor har bir xodim
+// ikkala variantni ham chiqaradi (api/ko1.js muhr: !muhrsiz, ilovada ikkita tugma).
 // o: { raqam, sana (iso), fish (bazadagi), mid, tel, no, shSana (iso), blok, qavat, dokon, maydon, summa, asos (tayyor matn yoki null),
 //      asosiy, motgan, qoshimcha, jami, tolangan, umumiy, oylik, tolovKuni, tugash (iso) }
 function html(o) {
