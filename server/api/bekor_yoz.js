@@ -487,20 +487,20 @@ async function tasdiqQollash(u, z, izoh, vaqt, qosh) {
     if (x.tur === 'sotuv') D.push({ varaq: '03_Sotuv_shartnomalar', katak: 'N' + x.qator, qiymat: [['Bekor qilindi']] });
     else D.push({ varaq: '04_Ijara_shartnomalar', katak: 'C' + x.qator, qiymat: [['Bekor qilindi']] });
     if (x.dk) {
-      const { V, F } = await dokonYangi(x.dk.qator);
-      if (s(V[0]) !== s(x.dokon)) throw new S.Xato('01_Dokonlar qatori mos kelmadi (' + x.dokon + ') — sahifani yangilang va qayta urinib ko\'ring.');
-      const sotuvNo = s(V[17]), egasi = s(V[18]), ijaraNo = s(V[21]), ijarachi = s(V[22]), holat = s(V[25]);
+      const { V: D1, F } = await dokonYangi(x.dk.qator);
+      if (s(D1[0]) !== s(x.dokon)) throw new S.Xato('01_Dokonlar qatori mos kelmadi (' + x.dokon + ') — sahifani yangilang va qayta urinib ko\'ring.');
+      const sotuvNo = s(D1[17]), egasi = s(D1[18]), ijaraNo = s(D1[21]), ijarachi = s(D1[22]), holat = s(D1[25]);
       const yoz = (ustun, qiymat, nomi) => {
         if (formulami(F[ustun - 1])) { ogoh.push('01_Dokonlar ' + nomi + ' ustunida FORMULA bor — qo\'lda tekshiring, tizim tegmadi.'); return; }
         D.push({ varaq: '01_Dokonlar', katak: harfU(ustun) + x.dk.qator, qiymat: [[qiymat]] });
       };
       if (x.tur === 'sotuv') {
-        eski.sotuvNo = sotuvNo; eski.egasi = egasi; eski.holat = holat; eski.baza = s(V[6]);
+        eski.sotuvNo = sotuvNo; eski.egasi = egasi; eski.holat = holat; eski.baza = s(D1[6]);
         yoz(18, '', 'Sotuv_shartnoma_№'); yoz(19, 'SOTILMAGAN', 'Egasi'); yoz(26, ijaraNo ? 'Bo\'sh+ijara' : 'Bo\'sh', 'Holat');
         // 28.11.2026 (direktor qarori): do'kon bo'shagach G ustunidagi shartnoma narxi prays-listga qaytadi
         {
-          const hozirgi = Number(V[6]) || 0;
-          const prays = NR.praysBaza(await V.qatorlar('01_Dokonlar'), s(V[2]), s(V[3]), Number(V[5]) || 0);
+          const hozirgi = Number(D1[6]) || 0;
+          const prays = NR.praysBaza(await V.qatorlar('01_Dokonlar'), s(D1[2]), s(D1[3]), Number(D1[5]) || 0);
           if (!prays) ogoh.push('Do\'kon bazasida shartnoma narxi qolgan (' + pulM(hozirgi) + ') — prays-list narxini 01_Dokonlar G ustuniga qo\'lda qo\'ying.');
           else if (prays !== hozirgi) { yoz(7, prays, 'Baza_narx'); ogoh.push('Baza narx prays-listga qaytarildi: ' + pulM(hozirgi) + ' → ' + pulM(prays) + ' (1 m²).'); }
         }
