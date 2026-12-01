@@ -227,7 +227,7 @@ async function sotuvKarta(args) {
   const I = R.findIndex(({ x }) => s(x[0]).trim().toUpperCase() === dokon);
   const qav = {}; R.forEach(({ x }) => { if (s(x[2]).trim().toUpperCase() === D.blok.trim().toUpperCase()) qav[s(x[3]).trim()] = 1; });
   const ogoh = [];
-  if (D.taqiq) ogoh.push('⛔ Do\'kon TAQIQDA — sotish uchun direktor ruxsati kerak.');
+  if (D.taqiq) ogoh.push('⛔ Do\'kon TAQIQDA. 01.12.2026 qaroriga ko\'ra sotishga to\'siq yo\'q — shartnomani tuzavering, direktorga xabar boradi.');
   if (D.rais) ogoh.push('👤 Raisga ajratilgan.');
   if (D.egasi) ogoh.push('🔴 Sotilgan: ' + D.egasi);
   if (D.ijarada) ogoh.push('🔵 Ijarada.');

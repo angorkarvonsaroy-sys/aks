@@ -116,7 +116,9 @@ async function mijozTekshir(u, d) {
   if (jsh && jsh.length !== 14) throw new S.Xato('JSHSHIR 14 raqam bo\'lishi kerak.');
   // 13.11.2026 (direktor qarori): yangi mijozda JSHSHIR majburiy — usiz rasmiy xat, talabnoma va da'vo arizasi chiqmaydi (279 mijozdan 124 tasida yo'q edi).
   // Faqat direktor JSHSHIRsiz kirita oladi (masalan, chet el fuqarosi).
-  if (!jsh && !u.admin) throw new S.Xato('JSHSHIR ni kiriting (14 raqam) — pasportda yoki ID-kartaning orqa tomonida yozilgan. Usiz mijoz saqlanmaydi; aniqlab bo\'lmasa — direktor o\'zi kiritadi.');
+  // 01.12.2026 DIREKTOR QARORI: JSHSHIR yo'qligi uchun ham to'xtatilmaydi — mijoz saqlanadi, faqat ogohlantiriladi.
+  // Lekin JSHSHIRsiz mijozga rasmiy xat, talabnoma va da'vo arizasi chiqmaydi — keyin to'ldirilishi kerak.
+  const jshOgoh = (!jsh && !u.admin) ? 'JSHSHIR kiritilmadi — mijoz saqlandi, lekin JSHSHIRsiz rasmiy xat, talabnoma va da\'vo arizasi chiqmaydi. Pasport yoki ID-karta orqasidan topib, mijoz kartasiga kiriting.' : '';
   const v = await G.oraliqOqi(env.aksBazaId, T02, 'A2:L', env.googleKey);
   let m = -1; v.forEach((r, i) => { if (s(r[0]) !== '') m = i; });
   for (const r0 of v.slice(0, m + 1)) { const r = []; for (let k = 0; k < 12; k++) r.push(s(r0[k]));
@@ -126,7 +128,7 @@ async function mijozTekshir(u, d) {
   const ps = d.psana ? ds(d.psana) : '';
   const pm = d.pmuddat ? ds(d.pmuddat) : '';
   if (d.pmuddat && d.pmuddat < V.bugun()) throw new S.Xato('Pasport muddati tugagan — yangi pasport kerak.');
-  return { fish, tel, tel2, pas, jsh, ps, pm };
+  return { fish, tel, tel2, pas, jsh, ps, pm, jshOgoh };
 }
 function mijozQator(id, u, d, t) {
   return [id, 'Jismoniy', t.fish, '', K.telFmt(t.tel), t.tel2 ? K.telFmt(t.tel2) : '', t.pas, S_(d.iibv), S_(d.iibt), t.ps, t.pm, t.jsh, '',
@@ -149,7 +151,7 @@ async function mijozSaqlash(args) {
   const w = await qulfBilan(async () => { try { return await mijozYoz(T02, u, d, t); } catch (e) { if (e.yozilmadi) { yoq = true; return null; } throw e; } });
   if (yoq) return eskiTizim('mijozSaqlash', u, [d0]);
   await kut(tetik.varaqlarYangila([T02]).catch(e => console.error('ko\'zgu (mijoz):', e.message)), 15000);
-  return { ok: true, id: w.id, fish: t.fish, tel: K.telFmt(t.tel), pasport: t.pas, jshshir: t.jsh };
+  return { ok: true, id: w.id, fish: t.fish, tel: K.telFmt(t.tel), pasport: t.pas, jshshir: t.jsh, ogoh: t.jshOgoh };
 }
 
 // ------------------------------------------------------------------ 🏬 do'kon (01_Dokonlar, getValues 640×26)
@@ -232,26 +234,45 @@ async function shartnomaYoz(v3, v3b, u, d, mid, dr, h) {   // yozuv yadrosi (sin
 async function shartnomaSaqlash(args) {
   const [kodSes, d0] = args; const d = Object.assign({}, d0 || {});
   const u = await S.ruxsat(kodSes, 'shartnoma');
-  // ⛔ 13.11.2026 (direktor qarori): taqiqdagi do'kon faqat direktor ruxsati bilan sotiladi (api/taqiq_ruxsat.js). Eski tizimga o'tib ketishidan OLDIN tekshiriladi.
+  // ⛔ TAQIQ: 13.11.2026 da taqiqdagi do'kon faqat direktor ruxsati bilan sotilardi. 01.12.2026 DIREKTOR QARORI bilan bu to'siq
+  // OLIB TASHLANDI: «mutlaqo direktor ruxsati kerak degan joylarda olib tashlash kerak — bemalol shartnoma tuza olishsin».
+  // Shartnoma to'xtatilmaydi; direktorga faqat XABAR boradi (taqiqdaSotildi) — bilib tursin, lekin sotuv kutib turmaydi.
   const TQ = require('./taqiq_ruxsat')._ichki;
   const dr0 = await dokon(d.dokonId);
-  let ruxsat = dr0 ? await TQ.tekshir(u, d, dr0) : null;
+  const taqiqda = !!(dr0 && TQ.taqiqmi(dr0));
+  let ruxsat = null;   // ruxsat so'rovi bo'lsa «Ishlatildi» deb belgilanadi, bo'lmasa shartnoma shunchaki saqlanadi
+  if (taqiqda && !u.admin) { try { const L = (await require('./qadam_yoz')._ichki.sorovlar('06m_Monitoring_sorovlar')).L;
+    const rr = TQ.tanla(L, u.fish, d.dokonId, Number(d.mijozId), V.bugun()); if (rr.holat === 'bor') ruxsat = rr.so; } catch (e) { } }
   if (!(await serverda())) return eskiTizim('shartnomaSaqlash', u, [d0]);
   const { mid, dr, h } = await shartnomaTekshir(kodSes, d);
   let yoq = false;
   const w = await qulfBilan(async () => {
     const dr2 = await dokon(d.dokonId);   // qulf ichida qayta — shu orada boshqa xodim sotmadimi
     if (!dr2 || dr2[17] || s(dr2[18]) !== 'SOTILMAGAN') throw new S.Xato('Bu do\'kon allaqachon sotilgan (' + (dr2 ? dr2[17] : '') + ').');
-    if (!ruxsat) ruxsat = await TQ.tekshir(u, d, dr2);   // shu orada taqiqqa qo'yilgan bo'lsa
     try { return await shartnomaYoz(T03, T03b, u, d, mid, dr2, h); } catch (e) { if (e.yozilmadi) { yoq = true; return null; } throw e; }
   });
   if (yoq) return eskiTizim('shartnomaSaqlash', u, [d0]);
   await TQ.ishlatildi(ruxsat, w.no);
   const ogoh = await ijaradaSotildi(u, d, dr, mid, w.no);
+  const ogohTq = taqiqda ? await taqiqdaSotildi(u, d, mid, w.no) : '';
   const tsh = await tashrifAvto(d.sana, mid, 'Дўкон сотиб олиш масаласида', u.fish, 'Шартнома ' + w.no);   // v9.0
   await kut(tetik.varaqlarYangila([T03, T03b, T01]).catch(e => console.error('ko\'zgu (shartnoma):', e.message)), 15000);
-  return { ok: true, no: w.no, qiymat: h.qiymat, narx: h.narx, oylik: h.oylik, sovga: h.sovga, jadval: h.jadval, tashrif: tsh, ogoh };
+  return { ok: true, no: w.no, qiymat: h.qiymat, narx: h.narx, oylik: h.oylik, sovga: h.sovga, jadval: h.jadval, tashrif: tsh, ogoh: [ogoh, ogohTq].filter(Boolean).join(' ') };
 }
+// ⛔ 01.12.2026: TAQIQDAGI do'kon sotildi — shartnoma to'xtatilmaydi, direktorga xabar boradi. Xato tashlamaydi.
+async function taqiqdaSotildi(u, d, mid, no, tg) {
+  try {
+    const dk = s(d.dokonId).trim();
+    let fish = ''; try { const m = (await V.qatorlar(T02)).find(({ x }) => String(x[0]) === String(mid)); if (m) fish = s(m.x[2]).trim(); } catch (e) { }
+    const esc = v => s(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const matn = '⛔ <b>Taqiqdagi do\'kon sotildi</b>\nDo\'kon: <b>' + esc(dk) + '</b>\nShartnoma: <b>' + esc(no) + '</b>' + (fish ? ' — ' + esc(fish) : '')
+      + '\nKiritgan xodim: ' + esc(u.fish)
+      + '\n\nBu do\'kon 01_Dokonlar I ustunida taqiqda turibdi. 01.12.2026 qaroringizga ko\'ra shartnoma to\'xtatilmadi — bilib turishingiz uchun xabar.';
+    (tg || require('./qadam_yoz')._ichki.tgFon)(u.kod, matn);
+    return dk + ' do\'koni taqiqda — shartnoma saqlandi, direktorga xabar yuborildi.';
+  } catch (e) { console.error('taqiqdaSotildi:', e.message); return ''; }
+}
+
 // ⚠️ 13.11.2026: IJARADAGI do'kon sotilsa — xodimga ogohlantirish, direktorga Telegram: ijara shartnomasi yangi egaga o'tkazilishi kerak
 // (D-1-7: 08.10 da MChJ nomidan ijaraga berilgan, 28.10 da sotilgan — ijarada hamon «ijaraga beruvchi: MChJ», buni hech kim payqamagan).
 // dr — 01_Dokonlar qatori (V — Ijara_shartnoma_№, W — Ijarachi). Xato tashlamaydi.
