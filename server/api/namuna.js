@@ -78,7 +78,9 @@ async function namunaPdf(args) {
 
   // 03 qatori (40 ustun) — faqat hujjat uchun, bazaga yozilmaydi
   const r = new Array(40).fill('');
-  const q = matnOnly ? 0 : Math.round(K.jami), bo = matnOnly ? 0 : Math.round(K.boshlangich);
+  const q = matnOnly ? 0 : Math.round(K.jami);
+  // 01.12.2026: 100% naqdda butun summa bir yo'la to'lanadi — boshlang'ich = jami (avval 0 edi: shartnomada «0 % — 0 сўм» chiqardi)
+  const bo = matnOnly ? 0 : (tarif === 'naqd' ? q : Math.round(K.boshlangich));
   r[0] = ''; r[2] = ''; r[3] = tur; r[4] = ''; r[5] = s(x[0]).trim();
   r[6] = String(maydon).replace('.', ','); r[7] = matnOnly ? '' : String(Math.round(K.m2));
   r[9] = matnOnly ? '' : String(bo); r[10] = '5'; r[11] = (matnOnly || tarif === 'naqd') ? '' : String(oy);
