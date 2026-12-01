@@ -14,7 +14,7 @@ const SHABLON = {
   'Тайёр дўкон (Муддатли тўлов шартномаси)': '1RyJ5oHT8ApXUbxFumVJ0TK195QGq9mqy9NKQb-Bqoz8',
   'Тайёр дўкон (100% тўлов шартномаси)': '1uffx_2GKCbzznBsmPvjjAdtKpKLKnR4hS6TAyHfGIjw',   // Toliq_to'lov_shartnoma_shablon
   'Қурилаётган дўкон (Муддатли тўлов шартномаси)': '1WmjehxKT8NUlX4TEG32svGaneHFekpzCXJuoJ7elxlA',
-  'Қурилаётган дўкон (100% тўлов шартномаси)': '1uffx_2GKCbzznBsmPvjjAdtKpKLKnR4hS6TAyHfGIjw'
+  'Қурилаётган дўкон (100% тўлов шартномаси)': '1xB9WVozmPuNcxjmpyJ6osmgdcoexR_RObLzQ1XQvOxU'    // Qurilishi_bitmagan_100_shartnoma_shablon (01.12.2026)
 };
 const OYLAR = ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
 // --- son so'z bilan (кирилл, ўзбек) ---
