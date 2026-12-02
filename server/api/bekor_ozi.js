@@ -112,7 +112,19 @@ async function shartnomaBekorOzi(args) {
       'Xodim bekor qildi (to\'lovsiz)', raqam, bugunIso.split('-').reverse().join('.'), x.shablon, x.jami, 0, 0, 0,
       '', '', '', '', '', '', '', '', '', '', u.fish, vaqt, '', '', '', '', '']);
     const z = { id, no, qator: last + 1, izoh: 'To\'lovsiz shartnoma — xodim o\'zi bekor qildi (01.12.2026 qarori)' };
-    const t = await BY.tasdiqQollash(u, z, sabab, vaqt);
+    // 02.12.2026: tasdiq bajarilmasa 06h qatori «Xodim bekor qildi» holatida osilib qolardi — har urinishda yangi BQ raqami
+    // yonardi va shartnoma Aktiv qolaverardi. Endi xato bo'lsa qator «Bajarilmadi (xato)» deb belgilanadi.
+    let t;
+    try {
+      t = await BY.tasdiqQollash(u, z, sabab, vaqt);
+    } catch (e) {
+      const xm = s(e && e.message ? e.message : e).slice(0, 300);
+      await G.yoz(env.aksBazaId, [
+        { varaq: BEK, katak: 'G' + z.qator, qiymat: [['Bajarilmadi (xato)']] },
+        { varaq: BEK, katak: 'AD' + z.qator, qiymat: [[z.izoh + ' | XATO: ' + xm + ' (' + u.fish + ', ' + vaqt + ')']] }
+      ], env.googleKey).catch(e2 => console.error('bekor_ozi xato belgisi:', e2.message));
+      throw e;
+    }
     return { x, sotuvchi, raqam, vaqt, natija: t.natija, ogoh: t.ogoh || [] };
   });
   await jurnalga([r.vaqt, no, 'Sotuv', s(r.x.mid), 'Holati', 'Aktiv', 'Bekor qilindi', u.fish, 'to\'lovsiz, sabab: ' + sabab]);
