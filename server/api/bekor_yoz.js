@@ -498,9 +498,13 @@ async function tasdiqQollash(u, z, izoh, vaqt, qosh) {
         eski.sotuvNo = sotuvNo; eski.egasi = egasi; eski.holat = holat; eski.baza = s(V[6]);
         yoz(18, '', 'Sotuv_shartnoma_№'); yoz(19, 'SOTILMAGAN', 'Egasi'); yoz(26, ijaraNo ? 'Bo\'sh+ijara' : 'Bo\'sh', 'Holat');
         // 28.11.2026 (direktor qarori): do'kon bo'shagach G ustunidagi shartnoma narxi prays-listga qaytadi
+        // ⚠ Shu blokda V — do'konning QATORI (const { V, F } = await dokonYangi(...)), 16-qatordagi varaq moduli EMAS.
+        // 30.11–02.12.2026: shu yerda V.qatorlar(...) deb yozilgan edi — massivda qatorlar() funksiyasi yo'q, shuning uchun
+        // HAR QANDAY sotuv shartnomasini bekor qilish «Dasturda nosozlik chiqdi» bilan yiqilardi. Modul alohida olinadi.
         {
+          const VRQ = require('../lib/varaq');
           const hozirgi = Number(V[6]) || 0;
-          const prays = NR.praysBaza(await V.qatorlar('01_Dokonlar'), s(V[2]), s(V[3]), Number(V[5]) || 0);
+          const prays = NR.praysBaza(await VRQ.qatorlar('01_Dokonlar'), s(V[2]), s(V[3]), Number(V[5]) || 0);
           if (!prays) ogoh.push('Do\'kon bazasida shartnoma narxi qolgan (' + pulM(hozirgi) + ') — prays-list narxini 01_Dokonlar G ustuniga qo\'lda qo\'ying.');
           else if (prays !== hozirgi) { yoz(7, prays, 'Baza_narx'); ogoh.push('Baza narx prays-listga qaytarildi: ' + pulM(hozirgi) + ' → ' + pulM(prays) + ' (1 m²).'); }
         }
