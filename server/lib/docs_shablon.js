@@ -19,7 +19,7 @@ function keshYol(k) { return path.join(env.hujjatPapka, '.shablon', String(k).re
 async function topId(nom) {   // shablonTop_: Drive'da shu nomli Google Doc (savatdagisi emas)
   const t = await G.token(env.googleKey, 'https://www.googleapis.com/auth/drive.readonly');
   const q = "name = '" + s(nom).replace(/'/g, "\\'") + "' and mimeType = '" + GDOC + "' and trashed = false";
-  const r = await fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true', { headers: { Authorization: 'Bearer ' + t } });
+  const r = await G.fetchM('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&pageSize=5&supportsAllDrives=true&includeItemsFromAllDrives=true', { headers: { Authorization: 'Bearer ' + t } }, 'shablon qidiruv');
   if (!r.ok) throw new Error('Drive qidiruv: ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const j = await r.json(); const f = (j.files || [])[0];
   if (!f) throw new Error('Shablon topilmadi: «' + nom + '» — uni Google Doc sifatida Drive\'ga qo\'ying.');
@@ -27,7 +27,7 @@ async function topId(nom) {   // shablonTop_: Drive'da shu nomli Google Doc (sav
 }
 async function meta(id) {
   const t = await G.token(env.googleKey, 'https://www.googleapis.com/auth/drive.readonly');
-  const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,name,mimeType,modifiedTime,trashed&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + t } });
+  const r = await G.fetchM('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?fields=id,name,mimeType,modifiedTime,trashed&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + t } }, 'shablon ma\'lumoti');
   if (!r.ok) throw new Error('Shablon (' + id + ') o\'qilmadi: ' + r.status);
   return r.json();
 }

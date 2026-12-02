@@ -2,6 +2,17 @@
 // O'qish — «spreadsheets.readonly» ruxsati bilan (ko'zgu). Yozish — «spreadsheets» ruxsati bilan (faqat serverga ko'chirilgan amallar;
 // robotga jadvalda «Редактор» huquqi berilgan bo'lishi kerak, aks holda yozuv 403 bilan qaytadi va amal eski tizimga o'tadi).
 'use strict';
+// 02.12.2026: Google so'rovlariga MUDDAT. Node fetch da standart muddat YO'Q — Google javob bermasa so'rov cheksiz osilib
+// qolardi: ilovada tugma aylanaverardi, xato ham chiqmasdi (27/380 PDF). Endi muddat o'tsa aniq xato beriladi.
+const GOOGLE_MUDDAT_MS = Number(process.env.AKS_GOOGLE_MUDDAT_MS || 45000);
+async function fetchM(url, opt, nima) {
+  try { return await fetch(url, Object.assign({ signal: AbortSignal.timeout(GOOGLE_MUDDAT_MS) }, opt || {})); }
+  catch (e) {
+    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError'))
+      throw new Error('Google javob bermadi (' + (nima || 'so\'rov') + ', ' + Math.round(GOOGLE_MUDDAT_MS / 1000) + ' soniya). Qayta urinib ko\'ring.');
+    throw e;
+  }
+}
 const crypto = require('crypto');
 const fs = require('fs');
 
@@ -20,10 +31,10 @@ async function token(kalitFayl, scope = SCOPE) {
   const bosh = b64({ alg: 'RS256', typ: 'JWT' }) + '.' +
     b64({ iss: k.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: hozir, exp: hozir + 3600 });
   const imzo = crypto.createSign('RSA-SHA256').update(bosh).sign(k.private_key).toString('base64url');
-  const r = await fetch('https://oauth2.googleapis.com/token', {
+  const r = await fetchM('https://oauth2.googleapis.com/token', {
     method: 'POST',
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: bosh + '.' + imzo }),
-  });
+  }, 'token');
   const j = await r.json();
   if (!j.access_token) throw new Error('Google token olinmadi: ' + JSON.stringify(j));
   keshlar[scope] = { token: j.access_token, tugaydi: hozir + (j.expires_in || 3600) };
@@ -32,7 +43,7 @@ async function token(kalitFayl, scope = SCOPE) {
 
 async function ol(url, kalitFayl, urinish = 0) {
   const t = await token(kalitFayl);
-  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + t } });
+  const r = await fetchM(url, { headers: { Authorization: 'Bearer ' + t } }, 'o\'qish');
   if ((r.status === 429 || r.status >= 500) && urinish < 3) {
     await new Promise(res => setTimeout(res, 5000 * (urinish + 1)));
     return ol(url, kalitFayl, urinish + 1);
@@ -74,7 +85,7 @@ class RuxsatYoq extends Error {}   // robotda «Редактор» huquqi yo'q �
 
 async function yuborYoz(url, metod, tana, kalitFayl, urinish = 0) {
   const t = await token(kalitFayl, SCOPE_YOZ);
-  const r = await fetch(url, { method: metod, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(tana) });
+  const r = await fetchM(url, { method: metod, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(tana) }, 'yozish');
   if ((r.status === 429 || r.status >= 500) && urinish < 2) { await new Promise(res => setTimeout(res, 1500 * (urinish + 1))); return yuborYoz(url, metod, tana, kalitFayl, urinish + 1); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 403 || (j.error && j.error.status === 'PERMISSION_DENIED')) throw new RuxsatYoq('Robotda jadvalga yozish huquqi yo\'q');
@@ -289,10 +300,10 @@ async function driveFayl(faylId, kalitFayl) {
 // Robotda faylni ko'rish huquqi («Читатель») yetarli. Google hujjati bo'lmasa (oddiy .docx / .pdf) — 403 → RuxsatYoq emas, oddiy xato.
 async function driveEksport(faylId, mime, kalitFayl) {
   const t = await token(kalitFayl, SCOPE_DRIVE);
-  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(String(faylId || '').trim())}/export?mimeType=${encodeURIComponent(mime)}`, { headers: { Authorization: 'Bearer ' + t } });
+  const r = await fetchM(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(String(faylId || '').trim())}/export?mimeType=${encodeURIComponent(mime)}`, { headers: { Authorization: 'Bearer ' + t } }, 'Drive eksport');
   if (r.status === 404) throw new RuxsatYoq('Robot bu faylni ko\'ra olmaydi (404)');
   if (!r.ok) throw new Error('Drive eksport ' + r.status + ': ' + (await r.text().catch(() => '')).slice(0, 160));
   return Buffer.from(await r.arrayBuffer());
 }
 
-module.exports = { sanaBolar, ajrat, qatorRaqam, xomYoz, varaqNomi, driveEksport, token, ol, varaqlar, qiymatlar, qiymatlarBir, qatorOqi, ustunOqi, oraliqOqi, yoz, qatorQosh, qatorQoshR, qatorlarQoshR, sanaFormat, sanaYoz, gid, gidTozala, soralar, kataklarOqi, driveFayl, RuxsatYoq, harfU, ustunN, SCOPE_DRIVE };
+module.exports = { fetchM, sanaBolar, ajrat, qatorRaqam, xomYoz, varaqNomi, driveEksport, token, ol, varaqlar, qiymatlar, qiymatlarBir, qatorOqi, ustunOqi, oraliqOqi, yoz, qatorQosh, qatorQoshR, qatorlarQoshR, sanaFormat, sanaYoz, gid, gidTozala, soralar, kataklarOqi, driveFayl, RuxsatYoq, harfU, ustunN, SCOPE_DRIVE };
