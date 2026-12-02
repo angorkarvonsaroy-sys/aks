@@ -66,12 +66,19 @@ function belgilar(r, mr, dr) {
 // Hujjat: { pdf, bet, qolgan, bosh, nom, sotilgan, shablon:{id,nom,modifiedTime} }
 async function ijaraHujjat(r, mr, dr, opt) {
   const { T, bosh, sotilgan, shablonNom } = belgilar(r, mr, dr);
+  // 02.12.2026 (direktor qarori): NAMUNA — mijozga beriladigan nusxa. Raqam va sanalar bo'sh chiziq
+  // (hujjat haqiqiy deb o'ylanmasin), har betda «НАМУНА» suv belgisi (lib/sotuv_hujjat.js namunaYasa).
+  if (opt && opt.namuna) {
+    T.SH_RAQAM = '____'; T.SH_KUN = '____'; T.SH_OY = '______________'; T.SH_YIL = '____';
+    T.B_KUN = '____'; T.B_OY = '______________'; T.B_YIL = '____';
+    T.T_KUN = '____'; T.T_OY = '______________'; T.T_YIL = '____';
+  }
   const sh = await DS.ol(shablonNom), m = sh.model, body = m.el;
   for (const k in T) DS.replaceText(body, '<<' + k + '>>', s(T[k]));
-  if (m.footer) DS.replaceText(m.footer, '<<SH_RAQAM>>', s(r[0]));
+  if (m.footer) DS.replaceText(m.footer, '<<SH_RAQAM>>', (opt && opt.namuna) ? '____' : s(r[0]));
   MI.mijozQoida(m, { tur: 'shartnoma', imzo: 'Ижарачи', raqam: s(r[0]), rol: 'Ижарачи', ism: s(T.FISH) }).forEach(x => bosh.push(x));   // 06.11.2026: varaq raqami, har varaqda ijarachi imzosi, Ф.И.Ш. chizig'i
   const qolgan = DS.qolganBelgilar(body);
-  const r2 = await SP.yasa(m);
+  const r2 = (opt && opt.namuna) ? await SH.namunaYasa(m, opt.namuna) : await SP.yasa(m);
   return { pdf: r2.pdf, bet: r2.bet, qolgan, bosh, nom: opt && opt.nom || '', sotilgan, shablon: { id: sh.id, nom: sh.nom, modifiedTime: sh.modifiedTime } };
 }
 

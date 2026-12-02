@@ -11,6 +11,7 @@ const S = require('./sessiya');
 const V = require('../lib/varaq');
 const NR = require('../lib/narx');
 const SH = require('../lib/sotuv_hujjat');
+const IJ = require('../lib/ijara_hujjat');
 const { redis } = require('../lib/db');
 
 const s = v => String(v == null ? '' : v);
@@ -107,5 +108,39 @@ async function namunaPdf(args) {
     b64: d.pdf.toString('base64') };
 }
 
-module.exports = { namunaKorish, namunaPdf };
-module.exports._ichki = { jadvalYasa, TARIF };
+// 📄 IJARA SHARTNOMASI NAMUNASI (direktor qarori 02.12.2026) — mijoz «ижара шартномангиздан намуна беринг» desa.
+// Matn — HAQIQIY ijara shartnomasining o'zi (lib/ijara_hujjat.js, o'sha Google Doc shabloni: do'kon sotilgan bo'lsa
+// egasi shabloni, sotilmagan bo'lsa MChJ shabloni). Do'kon ma'lumoti va 4-bo'lim narxlari HAQIQIY; ijarachining
+// shaxsiy maydonlari bo'sh chiziq, shartnoma raqami va sanalari yo'q. Standart shart — 6 oy bepul foydalanish.
+// BAZAGA HECH NARSA YOZILMAYDI. Faqat Redis jurnaliga: kim, qachon, qaysi do'konga chiqardi.
+const IJ_BEPUL_OY = 6;
+async function ijaraNamunaPdf(args) {
+  const [kodSes, id] = args;
+  const u = await sotuvchi(kodSes);
+  const z = await dokonTop(id), x = z.x;
+  const maydon = Number(x[5]) || 0, baza = Number(x[6]) || 0;
+  if (!maydon || !baza) throw new S.Xato('Do\'konning maydoni yoki narxi yo\'q (' + s(x[0]) + ') — namuna chiqarib bo\'lmaydi.');
+  // 04_Ijara_shartnomalar qatori (37 ustun) — faqat hujjat uchun, bazaga yozilmaydi
+  const r = new Array(37).fill('');
+  r[4] = s(x[0]).trim();            // Dokon_ID
+  r[12] = String(IJ_BEPUL_OY);      // bepul oy — standart shart
+  r[14] = '';                       // oylik ijara haqi yo'q (bepul davr shartnomasi)
+  r[15] = '1';                      // to'lov kuni
+  // 02_Mijozlar qatori (25 ustun) — ijarachi joylari bo'sh chiziq (sotuv namunasidagidek)
+  const mr = new Array(25).fill('');
+  mr[2] = CHIZIQ; mr[6] = '__ _______'; mr[8] = '____________';
+  mr[9] = '__.__.____'; mr[10] = '__.__.____'; mr[11] = '______________';
+  mr[14] = '____________'; mr[15] = '____________'; mr[16] = '____________'; mr[17] = '____';
+  const izoh = '4-бӣлимдаги нархлар ' + dmy(new Date()) + ' ҳолатига; таклиф эмас, имзолангунга қадар ўзгариши мумкин.';
+  const nom = 'Namuna_ijara_' + s(x[0]).trim();
+  const d = await IJ.ijaraHujjat(r, mr, x, { nom, namuna: { izoh } });
+  try {
+    await redis.lpush('namuna_jurnal', JSON.stringify({ v: new Date().toISOString(), kim: u.fish, dokon: s(x[0]).trim(), tarif: 'ijara', bet: d.bet }));
+    await redis.ltrim('namuna_jurnal', 0, 999);
+  } catch (e) { console.error('namuna jurnal (ijara):', e.message); }
+  return { ok: true, nom: nom + '.pdf', bet: d.bet, dokon: s(x[0]).trim(), maydon, baza,
+    sotilgan: d.sotilgan, bepulOy: IJ_BEPUL_OY, bosh: d.bosh, qolgan: d.qolgan, b64: d.pdf.toString('base64') };
+}
+
+module.exports = { namunaKorish, namunaPdf, ijaraNamunaPdf };
+module.exports._ichki = { jadvalYasa, TARIF, IJ_BEPUL_OY };
