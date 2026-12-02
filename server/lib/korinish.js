@@ -1,6 +1,7 @@
 // AKS TIZIM — shartnoma HOLATI bo'yicha ko'rinish (direktor qarori, 18.10.2026 03:00):
 //   Direktor                       — hammasi
 //   «undiruv» huquqi bor xodim     — FAQAT o'ziga biriktirilgan (03 R «Undiruvchi») shartnomalar, holatidan qat'i nazar
+//   «tolov» huquqi ham bor bo'lsa   — ustiga oddiy xodim ko'rinishi qo'shiladi (02.12.2026 direktor qarori: kassa)
 //   «yurist» huquqi bor xodim      — FAQAT yuristga o'tkazilgan (06b, holati «Rad etildi» / «Tasdiq kutilmoqda» emas) shartnomalar, holatidan qat'i nazar
 //   Boshqa xodimlar                — Aktiv, Kredit asosida, Yakunlangan, Noqonuniy hududda, Shartnoma olmagan;
 //                                    Bekor qilindi — faqat «bekor_korish» huquqi bilan; Passiv, Kutilmoqda va boshqalar — hech qachon
@@ -16,13 +17,18 @@ const { xodimTeng } = require('./xodim');
 
 const HAMMA = new Set(['Aktiv', 'Kredit asosida', 'Yakunlangan', 'Noqonuniy hududda', 'Shartnoma olmagan']);
 const tur = u => { const H = (u && u.huquq) || []; return !u || u.admin ? 'admin' : H.includes('undiruv') ? 'undiruv' : H.includes('yurist') ? 'yurist' : 'oddiy'; };
+// 02.12.2026 direktor qarori: «tolov» huquqi bor xodim kassa ishini bajaradi —
+// o'z portfelidagi bo'lmasa ham, ODDIY XODIM darajasida ko'radi (Aktiv, Kredit asosida,
+// Yakunlangan, Noqonuniy hududda, Shartnoma olmagan). Passiv/Kutilmoqda baribir ko'rinmaydi.
+// Undiruvchi va yuristning o'z ro'yxati bundan kamaymaydi — bu faqat QO'SHIMCHA ko'rinish.
+const kassachi = (u, h) => !!((u && u.huquq || []).includes('tolov') && HAMMA.has(h));
 // yuristda — shu shartnoma yuristga o'tkazilganmi (faqat «yurist» uchun kerak)
 function korinadi(u, holati, undiruvchi, yuristda) {
   const t = tur(u);
   if (t === 'admin') return true;
-  if (t === 'undiruv') return !!(undiruvchi && u.fish && xodimTeng(String(undiruvchi), u.fish));
-  if (t === 'yurist') return !!yuristda;
   const h = String(holati == null ? '' : holati).trim();
+  if (t === 'undiruv') return kassachi(u, h) || !!(undiruvchi && u.fish && xodimTeng(String(undiruvchi), u.fish));
+  if (t === 'yurist') return kassachi(u, h) || !!yuristda;
   if (HAMMA.has(h)) return true;
   if (h === 'Bekor qilindi') return (u.huquq || []).includes('bekor_korish');
   return false;
@@ -38,7 +44,8 @@ async function korish(u) {
   if (!u || u.admin || !(await yoqilgan())) { const f = () => true; f.cheklangan = false; return f; }
   const t = tur(u), YU = t === 'yurist' ? await yuristSet() : null;
   const f = (h, und, no) => korinadi(u, h, und, YU ? YU.has(String(no == null ? '' : no).trim()) : false);
-  f.cheklangan = t === 'undiruv' || t === 'yurist';
+  // «tolov» huquqi bor xodim shartnomasiz mijozni ham ko'radi — to'lov qabul qilish uchun kerak
+  f.cheklangan = (t === 'undiruv' || t === 'yurist') && !(u.huquq || []).includes('tolov');
   return f;
 }
 // Shu xodimdan yashiriladigan shartnoma raqamlari (03 + 04)
