@@ -155,8 +155,15 @@ async function qtTahlil(no, rows, M) {
   const T = await qtTolovlar(no, M);
   const ogoh = [];
   if (/bekor|yakun|kutil/i.test(holat)) ogoh.push('Shartnoma holati «' + holat + '» — qayta tuzib bo\'lmaydi.');
+  let yuIsh = null;
+  // 02.12.2026 (direktor qarori): yuristdagi ishni SHU OYNANING O'ZIDAN bitta bosishda qaytarib olish mumkin —
+  // avval direktor ⚖ Yurist bo'limiga borib, ish kartasini topib, yopiq bo'lim ichidan tugma qidirishga majbur edi.
   { const I = (await J.yuIshlar()).filter(i => i.no === no && (YU_FAOL.indexOf(i.holati) >= 0 || i.holati === 'Tasdiq kutilmoqda'));
-    if (I.length) ogoh.push('Shartnoma yuristda (holati: ' + I[0].holati + ') — avval yurist ishini yoping: ⚖ Yurist → shu ish kartasi → «🔁 Yopish — mijoz qayta tuzishga keldi» (faqat direktor).'); }   // 31.10: yo'l ko'rsatiladi
+    if (I.length) { const qaytarsa = YU_FAOL.indexOf(I[0].holati) >= 0 && I[0].holati !== "Yopish so'ralgan";
+      yuIsh = { id: s(I[0].id), holati: s(I[0].holati), yurist: s(I[0].yurist), qaytarsa };
+      ogoh.push(qaytarsa
+        ? 'Shartnoma yuristda (holati: ' + I[0].holati + ', yurist: ' + (I[0].yurist || '—') + ') — pastdagi tugma bilan bitta bosishda qaytarib oling.'
+        : 'Shartnoma yuristda (holati: ' + I[0].holati + ') — avval yurist ishini yoping: ⚖ Yurist → shu ish kartasi.'); } }
   { const B = (await J.bekorJurnal()).filter(z => z.no === no && BEKOR_YOPIQ.indexOf(z.holati) < 0); if (B.length) ogoh.push('Bu shartnoma bo\'yicha ochiq bekor qilish so\'rovi bor — avval uni yoping.'); }
   const faol = (rows || []).find(x => x.eski === no && QT_FAOL.indexOf(x.holati) >= 0);
   if (faol) ogoh.push('Bu shartnoma uchun ochiq loyiha bor (№' + faol.id + ', ' + faol.holati + ').');
@@ -164,7 +171,7 @@ async function qtTahlil(no, rows, M) {
   if (Math.abs(yig - tolangan) > 1) ogoh.push('To\'lovlar yig\'indisi (' + qtFmt(yig) + ') shartnomadagi «Jami to\'langan» (' + qtFmt(tolangan) + ') bilan mos emas — avval tekshiring.');
   const qoshQ = Math.round(Number(r[24]) || 0);   // 04.11: qo'shimcha maydon qarzi bo'lsa — «qo'shimcha maydon bilan» qayta tuzish mumkin
   if (qiymat - tolangan <= 0 && !(qoshQ > 0 && qiymat + qoshQ - tolangan > 0)) ogoh.push('Qarz yo\'q — qayta tuzish o\'rniga shartnomani «Yakunlangan» qiling.');
-  return { S: S3, r, d, T, ogoh, holat, qiymat, tolangan, yig, faol };
+  return { S: S3, r, d, T, ogoh, holat, qiymat, tolangan, yig, faol, yuIsh };
 }
 // 14.11.2026 (direktor qarori): loyihadan KEYIN kirgan to'lov tasdiqlashga to'siq emas. Imzolangan hujjatlar (dastlabki to'lov = loyihadagi summa)
 // o'zgarmaydi; ortiqcha to'lov boshqa to'lovlar bilan birga yangi shartnomaga ko'chadi va yangi jadvalning oylik to'lovlariga (birinchisidan boshlab)
@@ -219,7 +226,7 @@ async function qaytaKor(args) {
     fish: s(r[20]), undiruvchi: s(r[17]), qiymat: A.qiymat, qoshimcha: Math.round(Number(r[24]) || 0), tolangan: A.tolangan, tolovYigindi: A.yig, qolgan: A.qiymat - A.tolangan,
     tolovlar: A.T.map(t => ({ v: t.v, sana: qtDmy(t.sana), summa: t.summa, shakl: t.shakl })), oy: Number(r[11]) || 0, tkun,
     keyingiNo: await qtKeyingiNo(A.S, rows), bugun, birinchi: qtOyQosh(bugun, Number(bugun.slice(8, 10)) < tkun ? 0 : 1, tkun),
-    eskiNomi: (QT_NOMI[tur] || [''])[0], sabab: QT_SABAB, xodimlar: XD, ogoh: A.ogoh, faolId: A.faol ? A.faol.id : '' };
+    eskiNomi: (QT_NOMI[tur] || [''])[0], sabab: QT_SABAB, xodimlar: XD, ogoh: A.ogoh, faolId: A.faol ? A.faol.id : '', yuIsh: A.yuIsh };
 }
 // ================================================================== 3) LOYIHANI OCHISH (direktor yoki ijrochi)
 async function qaytaOchiq(args) {
