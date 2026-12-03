@@ -32,6 +32,7 @@ const BR_OGOH_KUN = 1;     // tugashiga shuncha kun qolganda ogohlantiriladi
 // 📊 19.11.2026 (direktor qarori) — oylik reja. Direktor ko'rsatkichni ilovada o'zi qo'yadi,
 // kodda yozilmaydi: har oy o'zgarishi mumkin. Xodim satri bo'sh bo'lsa — butun bo'lim rejasi.
 const NR = require('../lib/narx');          // 🏬 narx: rasmiy prays-list jadvali, aks holda formula
+const JF = require('../lib/juft');          // 🚻 juft do'kon (hojatxona L-1-12 + L-1-13) — bitta butun
 const TKP = require('../lib/taklif_pdf');   // 📄 taklif varag'i (A4 PDF)
 const NARX = NR.NARX;
 
@@ -210,19 +211,28 @@ async function sotuvBoshlang([kodSes]) {
 // Bitta chaqiruvda do'kon kartasiga kerak bo'lgan HAMMA narsa: holati, 4 ta rasmiy tarif, ogohlantirishlar,
 // oldingi/keyingi do'kon (‹ › bilan varaqlash) va blok bir qavatlimi (bir qavatli blokda «1-qavat» yozilmaydi).
 // Narx manbai — lib/narx.js (ilova ham, taklif PDF ham shundan oladi), ikkinchi hisob yo'q.
+// Juft do'konning ikkinchisi maydoni (ro'yxatlarda asosiysiga qo'shiladi)
+function juftMaydonQosh(R, ik) { const z = R.find(q => s(q.x[0]).trim().toUpperCase() === String(ik).toUpperCase()); return z ? (Number(z.x[5]) || 0) : 0; }
+
 async function sotuvKarta(args) {
   const [kodSes, dokon0] = args;
   const u = await S.ruxsat(kodSes);
   if (!(u.admin || (u.huquq || []).some(h => h === 'tashrif' || h === 'xarita' || h === 'xarita_moliya' || h === 'shartnoma')))
     throw new S.Xato('Do\'kon kartasiga ruxsatingiz yo\'q. Direktorga murojaat qiling.');
-  const dokon = s(dokon0).trim().toUpperCase();
+  // 03.12.2026 (direktor qarori): JUFT DO'KON (hojatxona L-1-12 + L-1-13) \u2014 bitta butun.
+  // Ikkinchisi so'ralsa asosiysi ochiladi; maydon ikkalasining yig'indisi; \u2039 \u203a da ikkinchisi o'tkazib yuboriladi.
+  const dokon = s(JF.asosiy(s(dokon0).trim())).trim().toUpperCase();
   if (!dokon) throw new S.Xato('Do\'kon tanlanmagan.');
   const bugun = V.bugun();
   const D = await dokonHolat(dokon, bugun);
   if (!D.bor) throw new S.Xato('Bunday do\'kon topilmadi: ' + dokon);
+  const juftIk = JF.ikkinchi(dokon);
+  if (juftIk) { const Dj = await dokonHolat(juftIk, bugun);
+    if (Dj.bor) { D.maydon = Math.round(((Number(D.maydon) || 0) + (Number(Dj.maydon) || 0)) * 100) / 100;
+      D.juft = juftIk; D.juftNomi = JF.nomi(dokon); } }
   // qo'shnilar va blok qavatlari — 01_Dokonlar tartibida
   // ‹ › — blok ichida tartib bilan yuradi (H-1-2 → H-1-3), boshqa blokka sakramaydi
-  const R = (await V.qatorlar('01_Dokonlar')).filter(V.dokonMi)
+  const R = (await V.qatorlar('01_Dokonlar')).filter(V.dokonMi).filter(({ x }) => { const a = JF.asosiy(s(x[0]).trim()); return !JF.ikkinchi(a) || a === s(x[0]).trim(); })
     .sort((a, b) => s(a.x[2]).localeCompare(s(b.x[2])) || (Number(a.x[3]) || 0) - (Number(b.x[3]) || 0) || dkSon(a.x[4]) - dkSon(b.x[4]) || s(a.x[4]).localeCompare(s(b.x[4])));   // 28.11: «2A»/«2B» — raqam, keyin harf
   const I = R.findIndex(({ x }) => s(x[0]).trim().toUpperCase() === dokon);
   const qav = {}; R.forEach(({ x }) => { if (s(x[2]).trim().toUpperCase() === D.blok.trim().toUpperCase()) qav[s(x[3]).trim()] = 1; });
@@ -246,7 +256,8 @@ async function sotuvKarta(args) {
   return { ok: true, bugun,
     d: { id: D.id, blok: D.blok, qavat: D.qavat, no: D.no, maydon: D.maydon, baza: D.baza, qurilish: D.qurilish,
          holat: D.xHolat, egasi: D.egasi, taqiq: D.taqiq, rais: D.rais, ijarada: D.ijarada, izoh: D.izoh, bron: D.bron,
-         birQavat: Object.keys(qav).length <= 1, bosh: !D.egasi && !D.ijarada && !D.mamuriyat && !D.bron },
+         birQavat: Object.keys(qav).length <= 1, bosh: !D.egasi && !D.ijarada && !D.mamuriyat && !D.bron,
+         juft: D.juft || '', juftNomi: D.juftNomi || '' },
     narx: h ? { rasmiy: h.tasdiq, oy: NR.NARX.oy, tarif: [
         t('naqd', '100% naqd', NR.NARX.sovga.naqd), t('120', '120 mln boshlang\'ich', NR.NARX.sovga['120']),
         t('60', '60 mln boshlang\'ich', NR.NARX.sovga['60']), t('yoq', 'Boshlang\'ichsiz', NR.NARX.sovga['0'])] } : null,
@@ -260,9 +271,11 @@ async function sotuvNarx(args) {
   const u = await S.ruxsat(kodSes);
   if (!(u.admin || (u.huquq || []).some(h => h === 'tashrif' || h === 'xarita' || h === 'xarita_moliya' || h === 'shartnoma')))
     throw new S.Xato('Narx hisoblashga ruxsatingiz yo\'q. Direktorga murojaat qiling.');
-  const dokon = s(dokon0).trim().toUpperCase();
+  const dokon = s(JF.asosiy(s(dokon0).trim())).trim().toUpperCase();   // 03.12.2026: juft do'kon — bitta butun
   const D = await dokonHolat(dokon, V.bugun());
   if (!D.bor) throw new S.Xato('Bunday do\'kon topilmadi: ' + dokon);
+  { const ik = JF.ikkinchi(dokon); if (ik) { const Dj = await dokonHolat(ik, V.bugun());
+      if (Dj.bor) D.maydon = Math.round(((Number(D.maydon) || 0) + (Number(Dj.maydon) || 0)) * 100) / 100; } }
   if (!D.maydon || !D.baza) throw new S.Xato('Bu do\'konning maydoni yoki baza narxi bazada yo\'q.');
   const boshl = Math.max(0, Math.round(Number(boshl0) || 0)), oy = Math.max(0, Math.round(Number(oy0) || NR.NARX.oy));
   const r = NR.narxHisob(D.baza, boshl, oy);
@@ -302,7 +315,8 @@ async function sotuvPrays(args) {
     const rais = s(x[11]).trim() === 'Ha';                          // 28.11.2026 (direktor): raisga ajratilgan ham sotiladi — praysda 👤 belgi bilan chiqadi
     const izoh = s(x[14]).trim();                                   // 28.11.2026: O ustuni belgisi (masalan «ҲОЖАТХОНА») — praysda ko'rinadi
     if (BR[id.toUpperCase()]) continue;                             // bronda
-    const maydon = Number(x[5]) || 0;
+    const juftA = JF.asosiy(s(x[0]).trim()); if (JF.ikkinchi(juftA) && juftA !== s(x[0]).trim()) continue;   // 03.12.2026: juftning ikkinchisi ro'yxatda ko'rinmaydi
+    const maydon = (Number(x[5]) || 0) + (JF.ikkinchi(juftA) ? juftMaydonQosh(R, JF.ikkinchi(juftA)) : 0);
     let baza = Number(x[6]) || 0;
     baza = NR.bazaTuzat(baza, false).baza;   // 23-24.11.2026: eng past narx + tiyinli raqamni tozalash
     if (!maydon || !baza) continue;
@@ -363,7 +377,8 @@ async function sotuvTanlov(args) {
     const rais = s(x[11]).trim() === 'Ha';                          // 28.11 (direktor): raisga ajratilgan ham sotiladi — 👤 belgi bilan
     const izoh = s(x[14]).trim();
     if (BR[id.toUpperCase()]) continue;
-    const maydon = Number(x[5]) || 0;
+    const juftA = JF.asosiy(s(x[0]).trim()); if (JF.ikkinchi(juftA) && juftA !== s(x[0]).trim()) continue;   // 03.12.2026: juftning ikkinchisi ro'yxatda ko'rinmaydi
+    const maydon = (Number(x[5]) || 0) + (JF.ikkinchi(juftA) ? juftMaydonQosh(R, JF.ikkinchi(juftA)) : 0);
     let baza = Number(x[6]) || 0;
     baza = NR.bazaTuzat(baza, false).baza;   // 23-24.11.2026: eng past narx + tiyinli raqamni tozalash
     if (!maydon || !baza) continue;
