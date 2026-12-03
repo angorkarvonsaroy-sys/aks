@@ -47,6 +47,10 @@ function bandOchir(body, kalit) {
 async function sotuvHujjat(r, mr, jad, opt) {
   const tid = SHABLON[r[3]]; if (!tid) throw new Error('Bu shartnoma turi uchun shablon belgilanmagan: ' + r[3]);
   const dk = s(r[5]).split('-');
+  // 03.12.2026 (direktor qarori): juft do'kon (hojatxona) \u2014 shartnomada ikkala raqam yoziladi: «12 ва 13».
+  // Maydon 03 G dan keladi va u allaqachon ikkalasining yig'indisi (api/shartnoma_yoz.js shartnomaTekshir).
+  { const JF = require('./juft'); const ik = JF.ikkinchi(s(r[5]));
+    if (ik) dk[2] = (dk[2] || '') + ' ва ' + ik.split('-').pop(); }
   const qurilish = /^Қурилаётган/.test(s(r[3]));
   const qt = opt.qayta || null;
   const qiymat = num(r[22]), boshl = num(r[9]), narx = num(r[7]), oy = num(r[11]), bkun = num(r[10]);

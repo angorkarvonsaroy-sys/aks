@@ -19,6 +19,7 @@ const { redis } = require('../lib/db');
 const K = require('./kassa')._ichki;
 const U = require('../lib/undiruv_yordam');
 const SH = require('./shartnoma');
+const JF = require('../lib/juft');
 
 const T02 = '02_Mijozlar', T03 = '03_Sotuv_shartnomalar', T03b = '03b_Tolov_jadvali', T04 = '04_Ijara_shartnomalar', T01 = '01_Dokonlar', T06k = '06k_Qayta_tuzish';
 const SHARTNOMA_TURLARI = ['Тайёр дўкон (Муддатли тўлов шартномаси)', 'Қурилаётган дўкон (Муддатли тўлов шартномаси)',
@@ -165,10 +166,20 @@ async function dokon(id) {
 async function shartnomaTekshir(kodSes, d) {
   const mid = Number(d.mijozId); if (!mid) throw new S.Xato('Mijoz tanlanmagan.');
   if (SHARTNOMA_TURLARI.indexOf(d.turi) < 0) throw new S.Xato('Shartnoma turini tanlang.');
+  // 03.12.2026 (direktor qarori): JUFT DO'KON (hojatxona L-1-12 + L-1-13) — hech qachon alohida sotilmaydi.
+  // Ikkinchisi tanlansa asosiysiga buriladi; maydon ikkalasining yig'indisi; shartnoma BITTA chiqadi.
+  if (JF.juftmi(d.dokonId)) d.dokonId = JF.asosiy(d.dokonId);
   const dr = await dokon(d.dokonId);
   if (!dr) throw new S.Xato('Do\'kon topilmadi.');
   if (dr[17] || s(dr[18]) !== 'SOTILMAGAN') throw new S.Xato('Bu do\'kon allaqachon sotilgan (' + dr[17] + ').');
   d.maydon = Number(dr[5]); d.baza = Number(dr[6]);
+  if (JF.juftmi(d.dokonId)) {
+    const ik = JF.ikkinchi(d.dokonId), dj = await dokon(ik);
+    if (!dj) throw new S.Xato('Juft do\'kon topilmadi: ' + ik);
+    if (dj[17] || s(dj[18]) !== 'SOTILMAGAN') throw new S.Xato(ik + ' allaqachon sotilgan (' + dj[17] + ') \u2014 ' + JF.nomi(d.dokonId) + ' faqat birga sotiladi.');
+    d.maydon = Math.round((Number(dr[5]) + Number(dj[5])) * 100) / 100;
+    d.juft = ik;
+  }
   const h = await SH.jadvalHisob([kodSes, d]);
   return { mid, dr, h };
 }
@@ -208,7 +219,7 @@ async function shartnomaYoz(v3, v3b, u, d, mid, dr, h) {   // yozuv yadrosi (sin
   let nn = mx + 1; while (band['27/' + nn] || jadR['27/' + nn]) nn++;
   const no = '27/' + nn;
   const sanaStr = ds(d.sana);
-  const q3 = [no, nn, sanaStr, d.turi, mid, s(d.dokonId), Number(dr[5]), h.narx, h.foiz, boshl, Math.round(Number(d.bkun) || 0), oy, oy > 0 ? Math.round(Number(d.tkun)) : '', 'Aktiv', '', '', '', S_(d.undiruvchi), '', S_(d.izoh)];
+  const q3 = [no, nn, sanaStr, d.turi, mid, s(d.dokonId), Number(d.maydon) || Number(dr[5]), h.narx, h.foiz, boshl, Math.round(Number(d.bkun) || 0), oy, oy > 0 ? Math.round(Number(d.tkun)) : '', 'Aktiv', '', '', '', S_(d.undiruvchi), '', S_(d.izoh)];
   for (let i = 21; i <= 40; i++) q3.push(null);   // U:AN — formulalar (copyPaste); null — katakka tegilmaydi
   // AO:AP — Kiritildi / Kiritdi (v8.4);  AQ — Sotuvchi (19.11.2026, direktor qarori):
   // «Kiritdi» ilovaga yozgan odam, «Sotuvchi» esa shartnomani kim sotgani — operator boshqa xodim
@@ -297,9 +308,15 @@ const isoG = dt => dt.toISOString().slice(0, 10);
 function oyQosh(dt, n, kun) { const y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + n; const oxiri = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, mo, Math.min(kun || dt.getUTCDate(), oxiri))); }
 async function ijaraTekshir(d) {
   const mid = Number(d.mijozId); if (!mid) throw new S.Xato('Ijarachi tanlanmagan.');
+  if (JF.juftmi(d.dokonId)) d.dokonId = JF.asosiy(d.dokonId);   // 03.12.2026: juft do'kon — ijarada ham bitta butun
   const dr = await dokon(d.dokonId);
   if (!dr) throw new S.Xato('Do\'kon topilmadi.');
   if (dr[21]) throw new S.Xato('Bu do\'kon allaqachon ijarada: ' + dr[21] + ' (' + dr[22] + ').');
+  if (JF.juftmi(d.dokonId)) {
+    const ik = JF.ikkinchi(d.dokonId), dj = await dokon(ik);
+    if (dj && dj[21]) throw new S.Xato(ik + ' allaqachon ijarada: ' + dj[21] + ' (' + dj[22] + ') \u2014 ' + JF.nomi(d.dokonId) + ' faqat birga beriladi.');
+    d.juft = ik;
+  }
   const sotilgan = s(dr[18]) !== 'SOTILMAGAN';
   const beruvchi = sotilgan ? "Do'kon egasi" : 'MChJ';
   if (sotilgan && s(d.tilxat).trim().length < 3) throw new S.Xato('Do\'kon sotilgan (' + dr[18] + '). Egasining tilxati/ishonchnomasini yozing.');

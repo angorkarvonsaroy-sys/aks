@@ -32,6 +32,16 @@ async function shartnomaBoshlang([kodSes]) {
     id: String(r[0]), blok: String(r[2]), qavat: Number(r[3]), no: String(r[4] == null ? '' : r[4]).trim(), maydon: Number(r[5]), baza: Number(r[6]),   // 28.11: no matn («2A»)
     umumiy: Number(r[15]), qurilish: String(r[7]), taqiq: String(r[8]) === 'Ha', rais: String(r[11]) === 'Ha', zona: r[16] === '' ? '' : Number(r[16]),
     sotuvNo: String(r[17] || ''), egasi: String(r[18] || ''), ijara: String(r[21] || ''), ijarachi: String(r[22] || '') }));
+  // 03.12.2026 (direktor qarori): JUFT DO'KON (hojatxona L-1-12 + L-1-13) \u2014 ro'yxatda BITTA bo'lib turadi.
+  // Asosiysining maydoni ikkalasining yig'indisi, ikkinchisi ro'yxatdan chiqadi \u2014 alohida tanlab bo'lmaydi.
+  { const JF = require('../lib/juft'), xar = {}; dokonlar.forEach(z => { xar[z.id] = z; });
+    for (const a in JF.JUFT) { const A = xar[a], B = xar[JF.JUFT[a].juft]; if (!A || !B) continue;
+      A.maydon = Math.round((A.maydon + B.maydon) * 100) / 100;
+      A.umumiy = Math.round(A.baza * A.maydon);
+      A.juft = B.id; A.juftNomi = JF.nomi(a);
+      if (!A.sotuvNo && B.sotuvNo) { A.sotuvNo = B.sotuvNo; A.egasi = B.egasi; }
+      if (!A.ijara && B.ijara) { A.ijara = B.ijara; A.ijarachi = B.ijarachi; }
+      const i = dokonlar.indexOf(B); if (i >= 0) dokonlar.splice(i, 1); } }
   const faoliyat = oraliq(RL, 2, 300).map(z => String(xom(z.x, 8)[7] || '').trim()).filter(Boolean);   // 27.11.2026: 30 → 300 — xodim yozgan yangi turlar H ustuniga qo'shilib boradi (ijaraSaqlash)
   let mx4 = 99; for (const z of aOxiri(R4)) { const mm = /^IJ-27\/(\d+)$/.exec(String(z.x[0] || '')); if (mm) mx4 = Math.max(mx4, Number(mm[1])); }
   const hud = oraliq(RH, 2, 210).map(z => xom(z.x, 2)).filter(r => r[0] && r[1]).map(r => [String(r[0]), String(r[1])]);
