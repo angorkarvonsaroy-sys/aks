@@ -77,7 +77,11 @@ async function dokonlar() {
   try { (await ST.bronRoyxat(V.bugun())).forEach(z => { if (z.holati === 'Faol' && z.dokon) BR[z.dokon.trim().toUpperCase()] = 1; }); }
   catch (e) { /* 01d_Bronlar hali yo'q */ }
   const dok = {};
-  for (let n = 2; n <= V.DOKON_OXIRI; n++) { const x = bor[n]; if (!x || !s(x[0]).trim()) continue; const h = xHolat(x, !!BR[s(x[0]).trim().toUpperCase()]); dok[h] = (dok[h] || 0) + 1; }
+  const JF = require('../lib/juft');
+  for (let n = 2; n <= V.DOKON_OXIRI; n++) { const x = bor[n]; if (!x || !s(x[0]).trim()) continue;
+    // 03.12.2026: juft do'kon (hojatxona L-1-12 + L-1-13) \u2014 BITTA do'kon deb sanaladi, ikkinchisi sanoqqa kirmaydi
+    if (JF.ikkinchi(JF.asosiy(s(x[0]).trim())) && JF.asosiy(s(x[0]).trim()) !== s(x[0]).trim()) continue;
+    const h = xHolat(x, !!BR[s(x[0]).trim().toUpperCase()]); dok[h] = (dok[h] || 0) + 1; }
   return dok;
 }
 function davrChegara(davr, bugun) {

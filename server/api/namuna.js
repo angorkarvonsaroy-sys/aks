@@ -27,8 +27,17 @@ const TARIF = { naqd: '100% нақд', '120': '120 млн бошланғич', '
 const pul = n => Math.round(Number(n) || 0).toLocaleString('ru-RU').replace(/[  ,]/g, ' ');
 const dmy = d => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
 
+// Juft do'konning maydoni — ikkalasining yig'indisi (hojatxona: 18,2 + 18,2 = 36,4 m²). Narx (1 m²) o'zgarmaydi.
+async function juftMaydon(x) {
+  const JF = require('../lib/juft'), ik = JF.ikkinchi(s(x[0]).trim());
+  let m = Number(x[5]) || 0;
+  if (ik) { const z = (await V.qatorlar(DK_V)).filter(V.dokonMi).find(q => s(q.x[0]).trim().toUpperCase() === ik.toUpperCase());
+    if (z) m = Math.round((m + (Number(z.x[5]) || 0)) * 100) / 100; }
+  return m;
+}
 async function dokonTop(id) {
-  const t = s(id).trim().toUpperCase();
+  // 03.12.2026: juft do'kon (hojatxona) \u2014 ikkinchisi so'ralsa asosiysi beriladi, namuna ham bitta bo'ladi
+  const t = s(require('../lib/juft').asosiy(s(id).trim())).trim().toUpperCase();
   const z = (await V.qatorlar(DK_V)).filter(V.dokonMi).find(q => s(q.x[0]).trim().toUpperCase() === t);
   if (!z) throw new S.Xato('Do\'kon topilmadi: ' + s(id));
   return z;
@@ -50,7 +59,7 @@ async function namunaKorish(args) {
   const [kodSes, id] = args;
   const u = await sotuvchi(kodSes);
   const z = await dokonTop(id), x = z.x;
-  const maydon = Number(x[5]) || 0, baza = Number(x[6]) || 0;
+  const maydon = await juftMaydon(x), baza = Number(x[6]) || 0;
   const h = NR.hisobla(baza, maydon), qur = /Якунланмаган|Қурилаётган|Yakunlanmagan/i.test(s(x[7]));
   const T = [
     { kod: 'naqd', nom: TARIF.naqd, m2: h.naqd.m2, jami: h.naqd.jami, boshlangich: 0, oylik: 0 },
@@ -69,7 +78,7 @@ async function namunaPdf(args) {
   const u = await sotuvchi(kodSes);
   const tarif = TARIF[s(tarif0)] ? s(tarif0) : '0';
   const z = await dokonTop(id), x = z.x;
-  const maydon = Number(x[5]) || 0, baza = Number(x[6]) || 0;
+  const maydon = await juftMaydon(x), baza = Number(x[6]) || 0;
   if (!maydon || !baza) throw new S.Xato('Do\'konning maydoni yoki narxi yo\'q (' + s(x[0]) + ') — namuna chiqarib bo\'lmaydi.');
   const h = NR.hisobla(baza, maydon), oy = NR.NARX.oy;
   const qur = /Якунланмаган|Қурилаётган|Yakunlanmagan/i.test(s(x[7]));
@@ -118,7 +127,7 @@ async function ijaraNamunaPdf(args) {
   const [kodSes, id] = args;
   const u = await sotuvchi(kodSes);
   const z = await dokonTop(id), x = z.x;
-  const maydon = Number(x[5]) || 0, baza = Number(x[6]) || 0;
+  const maydon = await juftMaydon(x), baza = Number(x[6]) || 0;
   if (!maydon || !baza) throw new S.Xato('Do\'konning maydoni yoki narxi yo\'q (' + s(x[0]) + ') — namuna chiqarib bo\'lmaydi.');
   // 04_Ijara_shartnomalar qatori (37 ustun) — faqat hujjat uchun, bazaga yozilmaydi
   const r = new Array(37).fill('');
