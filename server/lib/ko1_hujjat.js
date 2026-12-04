@@ -98,6 +98,10 @@ const CSS = `  :root{
   .ogoh.yopildi .raqamlar{border-color:#CBE5D8}
   .raqamlar .qiy.nol{color:#2F7D5B;font-size:12.5pt}
   .ogoh .imzo-qator{margin-top:2.2mm;font-size:8pt;color:#3A4652}
+  .tg{display:flex;align-items:center;gap:3.5mm;margin-top:1.2mm}
+  .tg .qr{width:18mm;height:18mm;flex:none;border:1px solid var(--chiziq);padding:.8mm;background:#fff}
+  .tg p{margin:0}
+  .tg .qr-izoh{font-size:7pt;color:#6B6250;text-align:center;margin-top:.6mm}
   .izoh{margin-top:auto;padding-top:2.5mm;font-size:7pt;color:#7A838C;text-align:center}
 
   @media print{
@@ -126,6 +130,10 @@ const MUHR = `    <svg class="muhr" viewBox="0 0 200 200" xmlns="http://www.w3.o
       <line x1="62" y1="100" x2="78" y2="100" stroke="#2436A7" stroke-width="1.6"/>
       <line x1="122" y1="100" x2="138" y2="100" stroke="#2436A7" stroke-width="1.6"/>
     </svg>`;
+// 04.12.2026 (direktor): mijoz bot manzilini qo'lda terib qiynalmasin — «Мижозга эслатма» da QR kod.
+// Manzil o'zgarmas (https://t.me/angor_karvon_saroy_bot), shuning uchun QR bir marta yasalgan (qrcode npm, M daraja) va shu yerda turadi —
+// serverga qo'shimcha kutubxona kerak emas. Bot manzili o'zgarsa — QR ham qayta yasaladi.
+const QR_BOT = `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h29v29H0z"/><path stroke="#000000" d="M0 0.5h7m3 0h1m3 0h1m4 0h1m2 0h7M0 1.5h1m5 0h1m1 0h2m3 0h1m4 0h2m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m2 0h2m4 0h1m2 0h3m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m4 0h3m4 0h3m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h2m3 0h1m2 0h4m2 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m3 0h1m1 0h1m1 0h2m2 0h3m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 7.5h1m4 0h5M0 8.5h1m1 0h1m1 0h1m1 0h1m5 0h1m4 0h1m2 0h1m3 0h1m2 0h1M0 9.5h1m1 0h2m1 0h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h4m1 0h1m2 0h1M1 10.5h2m3 0h1m2 0h3m2 0h1m2 0h1m3 0h1m1 0h2m1 0h3M0 11.5h2m1 0h1m3 0h2m1 0h1m1 0h3m1 0h2m4 0h1m4 0h1M0 12.5h1m1 0h2m1 0h2m2 0h1m1 0h2m1 0h3m2 0h4m2 0h1m1 0h2M1 13.5h1m3 0h1m1 0h2m1 0h3m1 0h1m1 0h1m1 0h1m1 0h3m2 0h1m2 0h1M0 14.5h1m1 0h5m1 0h3m2 0h1m2 0h2m4 0h4m1 0h2M0 15.5h2m1 0h2m2 0h3m1 0h1m5 0h2m1 0h1m3 0h2m1 0h1M0 16.5h1m2 0h2m1 0h1m1 0h1m2 0h1m4 0h2m1 0h1m1 0h2m2 0h1m1 0h2M3 17.5h1m1 0h1m1 0h3m3 0h1m2 0h7m2 0h2m1 0h1M0 18.5h1m2 0h2m1 0h3m3 0h1m1 0h1m2 0h2m1 0h2m5 0h2M1 19.5h3m3 0h1m2 0h5m1 0h3m2 0h2m1 0h2m1 0h1M0 20.5h1m1 0h6m1 0h1m2 0h1m1 0h2m1 0h1m2 0h5M8 21.5h1m1 0h3m1 0h4m2 0h1m3 0h1m1 0h3M0 22.5h7m4 0h1m1 0h1m4 0h3m1 0h1m1 0h2m1 0h2M0 23.5h1m5 0h1m2 0h4m2 0h1m1 0h2m1 0h1m3 0h2m2 0h1M0 24.5h1m1 0h3m1 0h1m1 0h1m2 0h2m2 0h1m1 0h1m2 0h5m3 0h1M0 25.5h1m1 0h3m1 0h1m2 0h2m5 0h3m1 0h1m2 0h2m1 0h3M0 26.5h1m1 0h3m1 0h1m1 0h2m1 0h3m3 0h3m4 0h2m2 0h1M0 27.5h1m5 0h1m2 0h6m1 0h2m1 0h2m2 0h1m3 0h1M0 28.5h7m1 0h1m1 0h1m1 0h1m2 0h3m1 0h3m1 0h3m1 0h2"/></svg>`;
 const N = '№';
 const qisqaIsm = fish => { const q = s(fish).trim().split(/\s+/); return q.length >= 3 ? q.slice(1, 3).join(' ') : s(fish); };
 
@@ -161,7 +169,8 @@ function ogohOddiy(o) {
       <div><div class="yorl">Шундан муддати ўтган</div><div class="qiy">${pul(o.motgan)}</div></div>
 ${qm}      <div><div class="yorl">Жами қарздорлик</div><div class="qiy">${pul(o.jami)}</div></div>
     </div>
-${satr}${mot}    <p>Тўловларингиз ва қарздорлигингизни Телеграмда кузатиб боришингиз мумкин: <b>t.me/angor_karvon_saroy_bot</b> — ботни очиб, «Рақамни юбориш» тугмасини босасиз.</p>
+${satr}${mot}    <div class="tg"><div>${QR_BOT}<div class="qr-izoh">Камера билан сканерланг</div></div>
+      <p>Тўловларингиз ва қарздорлигингизни Телеграмда кузатиб боришингиз мумкин: телефон камерасини QR кодга тутинг ёки <b>t.me/angor_karvon_saroy_bot</b> манзилига киринг — ботни очиб, «Рақамни юбориш» тугмасини босасиз.</p></div>
     <div class="imzo-qator">Мурожаат учун: «ANGOR KARVON SAROY» МЧЖ &nbsp;·&nbsp; директор — Ҳайдаров Камолиддин</div>
   </div>`;
 }
