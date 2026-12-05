@@ -237,7 +237,7 @@ async function sotuvKarta(args) {
   const I = R.findIndex(({ x }) => s(x[0]).trim().toUpperCase() === dokon);
   const qav = {}; R.forEach(({ x }) => { if (s(x[2]).trim().toUpperCase() === D.blok.trim().toUpperCase()) qav[s(x[3]).trim()] = 1; });
   const ogoh = [];
-  if (D.taqiq) ogoh.push('⛔ Do\'kon TAQIQDA. 01.12.2026 qaroriga ko\'ra sotishga to\'siq yo\'q — shartnomani tuzavering, direktorga xabar boradi.');
+  // 05.12.2026 (direktor): taqiq haqida xodimga hech qanday yozuv chiqmaydi
   if (D.rais) ogoh.push('👤 Raisga ajratilgan.');
   if (D.egasi) ogoh.push('🔴 Sotilgan: ' + D.egasi);
   if (D.ijarada) ogoh.push('🔵 Ijarada.');
@@ -652,7 +652,7 @@ async function sotuvBron(args) {
   if (D.egasi) throw new S.Xato('Бу дўкон сотилган (эгаси: ' + D.egasi + ').');
   if (D.mamuriyat) throw new S.Xato('Бу дўкон маъмурият хонаси.');
   if (D.ijarada) throw new S.Xato('Бу дўкон ижарада.');
-  if (D.taqiq) throw new S.Xato('Бу дўкон тақиқда — директордан рухсат керак.');
+  // 05.12.2026 (direktor): taqiqdagi do'kon ham bemalol bronlanadi va sotiladi — to'siq ham, «direktordan ruxsat kerak» degan yozuv ham yo'q.
   // 28.11.2026 (direktor): raisga ajratilgan do'kon ham oddiy sotiladi — bronga to'siq yo'q (faqat belgi). Sotilmaydigani: sotilgan va ijaradagi.
   if (D.bron) throw new S.Xato('Бу дўкон аллақачон бронда: ' + D.bron.fish + ' (' + D.bron.kim + '), ' + stDmy(D.bron.tugash) + ' гача.');
   await brVaraqTayyor();
