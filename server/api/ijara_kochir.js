@@ -4,7 +4,7 @@
 //   ijaraKochir(kod, {no, yangi, sana, sabab, format})   — 04 E (Dokon_ID) yangi do'kon, 04 W izohga belgi, 06j_Tahrir_jurnali, direktorga Telegram,
 //                                                          PDF (+docx) qaytaradi va /opt/aks/hujjat/kochir/ ga yozadi. 01 V/W, 04 AI — formulalar, o'zi yangilanadi.
 // Ruxsat: admin yoki «ijara_kelishuv» (kelishuv bilan bekor qilish bilan bir xil). Shartlar: 04 Aktiv, MChJ nomidan, imzolangan skan bor,
-// ochiq bekor so'rovi yo'q (kbTekshir); yangi do'kon 01 da bor, sotilmagan, ijarada emas, taqiqda emas, raisga ajratilmagan, eski bilan bir xil emas.
+// ochiq bekor so'rovi yo'q (kbTekshir); yangi do'kon 01 da bor, SOTILMAGAN va IJARADA EMAS (faqat shu ikkisi to'siq — direktor 05.12); taqiq/rais/qurilish — ogohlantirish.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -52,7 +52,8 @@ async function yangiDokon(id0, eskiId) {
   if (ijaraNo) Y.tosiq = 'Do\'kon ' + Y.id + ' allaqachon ijarada: ' + ijaraNo + (ijarachi ? ' (' + ijarachi + ')' : '') + '.';
   else if (egasi && egasi !== 'SOTILMAGAN') Y.tosiq = 'Do\'kon ' + Y.id + ' sotilgan (egasi: ' + egasi + (sotuvNo ? ', ' + sotuvNo : '') + ') — MChJ nomidan tuzilgan ijarani sotilgan do\'konga ko\'chirib bo\'lmaydi (egasidan ishonchnoma kerak).';
   else if (sotuvNo) Y.tosiq = 'Do\'kon ' + Y.id + ' bo\'yicha sotuv shartnomasi bor: ' + sotuvNo + '.';
-  else if (taqiq) Y.tosiq = 'Do\'kon ' + Y.id + ' TAQIQDA (' + taqiq + ') — direktor ruxsatisiz berilmaydi.';
+  // 05.12.2026 direktor: to'siq FAQAT sotilgan yoki ijaradagi do'kon; taqiq, rais, qurilish — ogohlantirish bilan o'tadi
+  if (taqiq) Y.ogoh.push('Do\'kon ' + Y.id + ' taqiqda (' + taqiq + ') — ko\'chirishga ruxsat berildi, lekin e\'tiborga oling.');
   if (rais) Y.ogoh.push('Do\'kon ' + Y.id + ' raisga ajratilgan («' + rais + '») — direktor bilan kelishing.');
   if (qur && !/tayyor|bitgan|топшир|tugagan/i.test(qur)) Y.ogoh.push('Qurilish holati: «' + qur + '».');
   if (!Y.maydon) Y.ogoh.push('01 da maydon yo\'q — hujjatda 0 chiqadi.');
