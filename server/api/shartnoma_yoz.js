@@ -265,7 +265,7 @@ async function shartnomaSaqlash(args) {
   if (yoq) return eskiTizim('shartnomaSaqlash', u, [d0]);
   await TQ.ishlatildi(ruxsat, w.no);
   const ogoh = await ijaradaSotildi(u, d, dr, mid, w.no);
-  const ogohTq = taqiqda ? await taqiqdaSotildi(u, d, mid, w.no) : '';
+  const ogohTq = '';   // 05.12.2026 (direktor): taqiq haqida na xodimga yozuv, na direktorga Telegram — «taqiq degan gap umuman chiqmasin»
   const tsh = await tashrifAvto(d.sana, mid, 'Дўкон сотиб олиш масаласида', u.fish, 'Шартнома ' + w.no);   // v9.0
   await kut(tetik.varaqlarYangila([T03, T03b, T01]).catch(e => console.error('ko\'zgu (shartnoma):', e.message)), 15000);
   return { ok: true, no: w.no, qiymat: h.qiymat, narx: h.narx, oylik: h.oylik, sovga: h.sovga, jadval: h.jadval, tashrif: tsh, ogoh: [ogoh, ogohTq].filter(Boolean).join(' ') };

@@ -61,11 +61,9 @@ async function taqiqRuxsatHolat([kodSes, dokonId, mid]) {
   const u = await S.ruxsat(kodSes, 'shartnoma');
   const dr = await dokonQator(dokonId);
   if (!dr) throw new S.Xato('Do\'kon topilmadi.');
-  if (!taqiqmi(dr)) return { kerak: false };
-  if (u.admin) return { kerak: false, admin: true };
-  if (!Number(mid)) throw new S.Xato('Avval mijozni tanlang.');
-  const r = tanla(await J.monSorovlar(), u.fish, dokonId, mid, V.bugun());
-  return { kerak: true, holat: r.holat, gacha: r.gacha || '', izoh: r.izoh || '', vaqt: r.vaqt || '', kim: r.kim || '', meniki: !!r.meniki, mijoz: r.mijoz || '', kun: KUN };
+  // 05.12.2026 DIREKTOR QARORI: «любой do'konni sotishga imkoniyat bo'lsin, mendan ruxsat so'rash kerak emas, taqiq degan gap chiqmasin».
+  // Ruxsat hech kimdan so'ralmaydi — ilova «direktordan ruxsat so'rash» oynasini ko'rsatmaydi.
+  return { kerak: false };
 }
 
 // ------------------------------------------------------------------ yozuv: xodim → direktor
