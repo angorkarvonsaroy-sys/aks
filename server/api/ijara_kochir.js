@@ -63,7 +63,8 @@ async function yangiDokon(id0, eskiId) {
 async function tekshir(no0, yangi0) {
   const no = T(no0).toUpperCase();
   if (!/^IJ-27\/\d+$/.test(no)) throw xato('Bu yo\'l faqat ijara shartnomasi (IJ-27/…) uchun: ' + no);
-  let x; try { x = await KBH.kbTekshir(no, null, null, {}); } catch (e) { if (e instanceof KBH.Xato) throw xato(e.message); throw e; }
+  let x; try { x = await KBH.kbTekshir(no, null, null, { skansiz: true }); } catch (e) { if (e instanceof KBH.Xato) throw xato(e.message); throw e; }
+  try { if (!(await require('../lib/jurnallar').hujjatJurnal()).some(h => h.no === no && h.turi === 'SHARTNOMA' && h.holati === 'Faol')) x.ogoh.unshift('Shartnomaning imzolangan skani yuklanmagan — qo\'shimcha kelishuv bilan birga asosiy shartnoma skanini ham yuklang.'); } catch (e) { }
   const Y = await yangiDokon(yangi0, x.dokon);
   return { x, Y };
 }

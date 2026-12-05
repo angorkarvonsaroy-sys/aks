@@ -115,7 +115,7 @@ async function kbTekshir(no, ozId, R06m, opt = {}) {
     if (holati !== 'Aktiv') throw new Xato(no + ' holati «' + (holati || 'bo\'sh') + '» — faqat «Aktiv» shartnoma bekor qilinadi.');
     // 20.11.2026: ochilish nazorati (Ochilmagan) yo'lida sotilgan do'kon ijarasi ham o'tadi — direktorga ogohlantirish bilan (opt.egasiRuxsat)
     if (s(r[6]).trim() !== 'MChJ' && !opt.egasiRuxsat) throw new Xato(no + ' bo\'yicha ijaraga beruvchi — «' + r[6] + '». Bu yo\'l faqat MChJ nomidan tuzilgan shartnoma uchun — Kamoliddinga ayting.');
-    if (!(await J.hujjatJurnal()).some(h => h.no === no && h.turi === 'SHARTNOMA' && h.holati === 'Faol'))
+    if (!opt.skansiz && !(await J.hujjatJurnal()).some(h => h.no === no && h.turi === 'SHARTNOMA' && h.holati === 'Faol'))   // opt.skansiz — ko'chirish (05.12.2026): skan shart emas
       throw new Xato(no + ' ning imzolangan skani yuklanmagan — demak shartnoma imzolanmagan. Uni «✕ Imzolanmagan» yo\'li bilan bekor qiling.');
     const och = (await J.bekorJurnal()).find(z => z.no === no && BEKOR_YOPIQ.indexOf(z.holati) < 0);
     if (och) throw new Xato(no + ' bo\'yicha bir tomonlama bekor qilish so\'rovi ochiq: ' + (och.raqam || 'ID ' + och.id) + ' (' + och.holati + ') — avval uni yoping.');
