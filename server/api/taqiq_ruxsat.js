@@ -61,7 +61,7 @@ async function taqiqRuxsatHolat([kodSes, dokonId, mid]) {
   const u = await S.ruxsat(kodSes, 'shartnoma');
   const dr = await dokonQator(dokonId);
   if (!dr) throw new S.Xato('Do\'kon topilmadi.');
-  // 05.12.2026 DIREKTOR QARORI: «любой do'konni sotishga imkoniyat bo'lsin, mendan ruxsat so'rash kerak emas, taqiq degan gap chiqmasin».
+  // 05.12.2026 DIREKTOR QARORI: «любой do'konni sotishga imkoniyat bo'lsin, mendan ruxsat so'rash kerak emas». «Taqiqda» yozuvi avvalgidek qoladi.
   // Ruxsat hech kimdan so'ralmaydi — ilova «direktordan ruxsat so'rash» oynasini ko'rsatmaydi.
   return { kerak: false };
 }
