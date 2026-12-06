@@ -163,6 +163,21 @@ async function xabar(ctx, m) {
     const u = await TT.tgXodim(from);
     if (u && u.admin) { try { await TT.xulosaYubor(ctx, chat, true); } catch (e) { await yubor(ctx, chat, '⚠ ' + e.message).catch(() => {}); } return { tur: '/tekshiruv', kim: u.fish, natija: 'xulosa yuborildi' }; }
   }
+  // 06.12.2026 (direktor): /guruh <matn> — direktor bot orqali hisobot guruhiga xabar yuboradi (xabar BOT nomidan ketadi, direktor nomidan emas).
+  {
+    const g = matn.match(/^\/guruh(@\w+)?(?:\s+([\s\S]+))?$/i);
+    if (g) {
+      const u = await TT.tgXodim(from);
+      if (!u || !u.admin) { await yubor(ctx, chat, '❌ Bu buyruq faqat direktor uchun.'); return { tur: '/guruh', natija: 'ruxsat yo\'q' }; }
+      const t = s(g[2]).trim();
+      if (!t) { await yubor(ctx, chat, 'Hisobot guruhiga xabar yuborish:\n\n<code>/guruh Xabar matni</code>\n\nXabar bot nomidan ketadi.'); return { tur: '/guruh', kim: u.fish, natija: 'yo\'riqnoma' }; }
+      if (ctx.quruq) { ctx.log.push({ yozuv: 'GURUHGA (tgGuruh_): ' + t }); return { tur: '/guruh', kim: u.fish, natija: '(quruq) ' + t.length + ' belgi' }; }
+      try { await require('../api/koprik').chaqir('koprikTgGuruh', null, [TT.esc(t)]);
+        await yubor(ctx, chat, '✅ Guruhga yuborildi.');
+        return { tur: '/guruh', kim: u.fish, natija: 'yuborildi (' + t.length + ' belgi)' }; }
+      catch (e) { await yubor(ctx, chat, '⚠ Yuborilmadi: ' + TT.esc(e.message)); return { tur: '/guruh', kim: u.fish, natija: '⚠ ' + e.message }; }
+    }
+  }
   if (/^\/kod(@\w+)?\s*$/i.test(matn)) return kodYubor(ctx, m, chat);   // 🔑 «Kodimni unutdim»
   if (matn && matn.charAt(0) !== '/') { const r = await radMatn(ctx, m, chat, matn); if (r) return r; }
   return pinXabar(ctx, m, chat, matn);
