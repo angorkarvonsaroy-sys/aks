@@ -2,8 +2,8 @@
 //   yuristKunlik   — Yurist.gs yuristKunlik (har kuni 20:05, yakshanba ham): direktor(lar)ga «⚖ Yurist bo'limi» — yuristdagi ishlar, cho'zilganlar (10 tagacha),
 //                    tasdiq kutayotganlar, yurist tekshirishi kerak bo'lgan isbotlar. Har direktorga shaxsan (07_Xodimlar: admin, Ishlayapti, Telegram).
 //   taminotEslatma — Taminot.gs taminotEslatma (dushanba 09:00): o'tgan hafta tasdiqlangan ta'minot bo'lsa — direktorga (tgYubor_) dalolatnoma eslatmasi.
-//   kechkiHisobot  — Hisobot.gs kechkiHisobotYubor (20:00, YAKSHANBADAN BOSHQA kunlari): GURUHGA (tgGuruh_) kunlik hisobot; dushanba — yakshanba bilan birga; shanba — + haftalik;
-//                    oyning oxirgi kuni — + oylik. Hisob — hisob09b_ (01b, 03, 04, 05) — api/hisobot_pdf.js pdfYigish (eski bilan solishtirilgan).
+//   kechkiHisobot  — Hisobot.gs kechkiHisobotYubor (20:00, SHANBA va YAKSHANBAdan boshqa kunlari): GURUHGA (tgGuruh_) kunlik hisobot; dushanba — shanba+yakshanba bilan birga va + haftalik;
+//                    oy tugagan kuni — + oylik (oy oxiri dam olish kuniga to'g'ri kelsa — dushanba). Hisob — hisob09b_ (01b, 03, 04, 05) — api/hisobot_pdf.js pdfYigish (eski bilan solishtirilgan).
 //   zaxiraKunlik   — Zaxira.gs zaxiraKunlik (har kecha 02:00): AKS_BAZA ning Drive nusxasi «AKS TIZIM / 99 ZAXIRA» ga — Koprik v1.16 koprikZaxira
 //                    (Drive'ga faqat direktor hisobi yozadi); 30 kundan eskilari savatga (o'sha funksiyaning o'zi).
 // opt.quruq — yubormaydi, xabarlarni qaytaradi (aks-vaqt sinov).
@@ -89,17 +89,15 @@ function bloklar(h) {
   if (h.qaytarildi) { L.push('↩ <b>MIJOZGA QAYTARILDI (KO-2) — ' + pulTG(h.qaytarildi) + ' so\'m</b> (' + h.qaytSoni + ' ta)' + (h.qaytKut ? ' · ⚠ ' + h.qaytKut + ' tasining imzoli skani yuklanmagan' : '')); L.push(''); }
   return L;
 }
-// 06.12.2026 DIREKTOR QARORI: yakshanba (bozor kuni) guruhga hisobot yuborilmaydi — o'sha kungi shartnoma va tushum DUSHANBA kungi hisobotga qo'shib beriladi.
-// Shuning uchun dushanba kuni hisobot ikki kunni (yakshanba + dushanba) qamrab oladi; bosh — davr boshlanishi (odatda = bugun).
+// 06.12.2026 DIREKTOR QARORI: shanba va yakshanba — bank ishlamaydi. O'sha ikki kunda qilingan shartnoma va tushum guruhga o'sha kuni BERILMAYDI;
+// dushanba 20:00 dagi hisobotda, dushanbaning o'z ko'rsatkichlari bilan birga, «bugungi» shartnoma va tushum sifatida ko'rsatiladi (kunlarga ajratilmaydi).
+// bosh — hisob davrining boshlanishi: odatda = bugun, dushanba kuni = shanba (3 kun).
 async function kunlikMatn(bugun, bosh0) {
-  const bosh = bosh0 || bugun, ikki = bosh !== bugun, hk = hafta(bugun), h = await hisob09b(bosh, bugun), L = [H_SARLAVHA];
-  const sarlavha = '📅 <b>' + sanaChiroyli(bugun) + '</b>' + (ikki ? '\n🛒 <i>' + dmy(bosh) + ' (yakshanba — bozor kuni) bilan birga</i>' : '');
+  const bosh = bosh0 || bugun, hk = hafta(bugun), h = await hisob09b(bosh, bugun), L = [H_SARLAVHA];
   if (h.bosh_) { L.push('');
-    if (hk === 0) { L.push('🌿 Bugun — yakshanba, dam olish kuni.'); L.push(''); L.push('☀️ Ertaga yangi hafta boshlanadi — ishlaringiz unumli, savdolaringiz barakali bo\'lsin! 💪'); }
-    else { L.push(sarlavha); L.push((ikki ? 'Yakshanba va bugun' : 'Bugun') + ' mijoz, shartnoma va tushum qayd etilmadi.'); L.push(''); L.push('☀️ Ertangi kuningiz barakali o\'tsin!'); }
-  } else { L.push('Sotuv bo\'limi kunlik hisoboti'); L.push(sarlavha); L.push(''); bloklar(h).forEach(x => L.push(x));
-    if (ikki) { const k = Object.keys(h.kunlar).sort().filter(x => h.kunlar[x]);
-      if (k.length > 1) { L.push('📆 <b>Kunlar bo\'yicha tushum</b>'); k.forEach(x => L.push('   ' + H_KUNLAR[hafta(x)] + ' ' + x.slice(8) + '.' + x.slice(5, 7) + ' — ' + pulTG(h.kunlar[x]))); L.push(''); } } }
+    if (hk === 0 || hk === 6) { L.push('🌿 Bugun — ' + H_KUNLAR[hk] + ', bank ishlamaydi.'); L.push(''); L.push('☀️ Dushanba kuni yangi hisobot bilan ko\'rishamiz! 💪'); }
+    else { L.push('📅 ' + sanaChiroyli(bugun)); L.push('Bugun mijoz, shartnoma va tushum qayd etilmadi.'); L.push(''); L.push('☀️ Ertangi kuningiz barakali o\'tsin!'); }
+  } else { L.push('Sotuv bo\'limi kunlik hisoboti'); L.push('📅 <b>' + sanaChiroyli(bugun) + '</b>'); L.push(''); bloklar(h).forEach(x => L.push(x)); }
   return L.join('\n').replace(/\n+$/, '');
 }
 async function davrMatn(nom, bosh, oxir, kunlarBilan) {
@@ -111,19 +109,21 @@ async function davrMatn(nom, bosh, oxir, kunlarBilan) {
     if (k.length > 1) { L.push('📆 <b>Kunlar bo\'yicha tushum</b>'); k.forEach(x => L.push('   ' + ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][hafta(x)] + ' ' + x.slice(8) + '.' + x.slice(5, 7) + ' — ' + pulTG(h.kunlar[x]))); L.push(''); } }
   return L.join('\n').replace(/\n+$/, '');
 }
-// 06.12.2026: haftalik endi YAKSHANBAdan boshlanadi (shanba uchun -6 kun) — yakshanba kungi savdo hafta yakunidan tushib qolmasin.
-async function haftalikMatn(bugun) { const hk = hafta(bugun) || 7; return (await davrMatn('📊 <b>Haftalik hisobot</b>', kunQosh(bugun, -hk), bugun, true)) + '\n\n🌿 Hafta yakuni muborak! Ertaga — dam olish kuni.'; }
+// 06.12.2026: haftalik hisobot ilgari shanba kuni edi — endi DUSHANBA kuni, to'liq o'tgan hafta uchun (dushanba..yakshanba).
+async function haftalikMatn(oxir) { return (await davrMatn('📊 <b>Haftalik hisobot — o\'tgan hafta</b>', kunQosh(oxir, -6), oxir, true)) + '\n\n📊 O\'tgan hafta yakuni. Yangi hafta barakali bo\'lsin! 💪'; }
 async function oylikMatn(bugun) { return davrMatn('📈 <b>Oylik hisobot — ' + H_OYLAR[Number(bugun.slice(5, 7)) - 1] + ' ' + bugun.slice(0, 4) + '</b>', bugun.slice(0, 8) + '01', bugun, false); }
 async function kechkiHisobot(kod, opt = {}) {
-  const bugun = V.bugun(), hk = hafta(bugun), shanba = hk === 6, kecha = kunQosh(bugun, -1);
-  const oyOxiri = kunQosh(bugun, 1).slice(8) === '01';
-  // 06.12.2026 DIREKTOR QARORI: yakshanba — bozor kuni, guruhga HECH QANDAY hisobot ketmaydi (ilgari yakshanba kungi shartnoma va tushum o'sha kuni kelib qolardi).
-  if (hk === 0 && !opt.quruq) return { yuborilmadi: 'yakshanba (bozor kuni) — bugungi shartnoma va tushum ertaga, dushanba 20:00 dagi hisobotda beriladi' };
-  // dushanba: kunlik hisobot yakshanba bilan birga. Oy oxiri yakshanbaga to'g'ri kelsa — oylik ham dushanba kuni (o'tgan oy uchun).
-  const dush = hk === 1, oyOxiriKecha = dush && kunQosh(kecha, 1).slice(8) === '01';
-  const M = [{ nom: 'kunlik' + (dush ? ' (yakshanba bilan birga)' : ''), matn: await kunlikMatn(bugun, dush ? kecha : bugun) }];
-  if (shanba || opt.quruq) M.push({ nom: 'haftalik' + (shanba ? '' : ' — NAMUNA: faqat shanba kuni yuboriladi'), matn: await haftalikMatn(bugun) });
-  if (oyOxiri || oyOxiriKecha || opt.quruq) M.push({ nom: 'oylik' + (oyOxiri ? '' : oyOxiriKecha ? ' (oy oxiri yakshanba edi)' : ' — NAMUNA: faqat oyning oxirgi kuni yuboriladi'), matn: await oylikMatn(oyOxiriKecha ? kecha : bugun) });
+  const bugun = V.bugun(), hk = hafta(bugun), dush = hk === 1;
+  // 06.12.2026 DIREKTOR QARORI: shanba va yakshanba kunlari guruhga HECH QANDAY hisobot ketmaydi (bank ishlamaydi) —
+  // o'sha kunlardagi shartnoma va tushum dushanba 20:00 dagi hisobotda «bugungi» sifatida beriladi.
+  if ((hk === 6 || hk === 0) && !opt.quruq) return { yuborilmadi: H_KUNLAR[hk] + ' — bank ishlamaydi; bu kungi shartnoma va tushum dushanba 20:00 dagi hisobotda beriladi' };
+  const bosh = dush ? kunQosh(bugun, -2) : bugun;   // dushanba — shanba va yakshanba bilan birga
+  const M = [{ nom: 'kunlik' + (dush ? ' (shanba va yakshanba bilan birga)' : ''), matn: await kunlikMatn(bugun, bosh) }];
+  // haftalik — dushanba kuni, to'liq o'tgan hafta uchun (dushanba..yakshanba)
+  if (dush || opt.quruq) M.push({ nom: 'haftalik' + (dush ? '' : ' — NAMUNA: faqat dushanba kuni yuboriladi'), matn: await haftalikMatn(kunQosh(bugun, dush ? -1 : -(hk || 7))) });
+  // oylik — oy qamrab olingan kunlar ichida tugagan bo'lsa (oy oxiri shanba/yakshanbaga to'g'ri kelsa — dushanba kuni, o'sha oy uchun)
+  let oyKun = ''; for (let d = bosh; ; d = kunQosh(d, 1)) { if (kunQosh(d, 1).slice(8) === '01') oyKun = d; if (d === bugun) break; }
+  if (oyKun || opt.quruq) M.push({ nom: 'oylik' + (oyKun ? (oyKun === bugun ? '' : ' (oy ' + dmy(oyKun) + ' da tugadi)') : ' — NAMUNA: faqat oy tugagan kuni yuboriladi'), matn: await oylikMatn(oyKun || bugun) });
   if (opt.quruq) return { quruq: true, xabarlar: M.map(z => ({ kimga: 'GURUH (tgGuruh_) — ' + z.nom, matn: z.matn })) };
   // eski tizim: birinchi xatoda to'xtaydi (trigger xato). Bu yerda: hech biri ketmagan bo'lsa — xato (jadval 1 daqiqadan keyin qayta uradi); qismi ketgan bo'lsa — qayta yuborilmaydi
   let ok = 0; const xato = [];
