@@ -109,4 +109,31 @@ async function ijaraKochir(args) {
     natija: x.no + ': ' + x.dokon + ' → ' + Y.id + '. Qo\'shimcha kelishuv va 2 ta dalolatnoma tayyor — chop eting, ijarachi va direktor imzolasin, skanini shartnoma hujjatlariga yuklang.' };
 }
 
-module.exports = { ijaraKochirKor, ijaraKochir };
+// 07.12.2026 (direktor): ko'chirish hujjatini KEYIN ham yuklab olish — 04 W izohdagi oxirgi «Ko'chirildi …» yozuvidan qayta yasaladi
+// (ma'lumotning hammasi bazada: eski va yangi do'kon, sana; shartnoma shartlari o'zgarmagan). Yangi raqam berilmaydi, bazaga hech narsa yozilmaydi.
+const KOCH_RX = /Ko'chirildi\s+(\d{2})\.(\d{2})\.(\d{4}):\s*([A-Za-z0-9-]+)\s*(?:→|->)\s*([A-Za-z0-9-]+)/g;
+async function ijaraKochirPdf(args) {
+  const [kodSes, no0, format] = args;
+  await ruxsat(kodSes);
+  const no = T(no0).toUpperCase();
+  if (!/^IJ-27\/\d+$/.test(no)) throw xato('Bu yo\'l faqat ijara shartnomasi (IJ-27/…) uchun: ' + no);
+  let x; try { x = await KBH.kbTekshir(no, null, null, { skansiz: true }); } catch (e) { if (e instanceof KBH.Xato) throw xato(e.message); throw e; }
+  let izoh = ''; try { const r = await G.qatorOqi(env.aksBazaId, T04, x.qator, 'W', env.googleKey); izoh = T(r[22]); } catch (e) { }
+  let m, oxirgi = null; KOCH_RX.lastIndex = 0; while ((m = KOCH_RX.exec(izoh))) oxirgi = m;
+  if (!oxirgi) throw xato(no + ' bo\'yicha do\'kon ko\'chirilgani haqida yozuv yo\'q — bu shartnomada ko\'chirish bo\'lmagan.');
+  const sana = oxirgi[3] + '-' + oxirgi[2] + '-' + oxirgi[1], eskiId = dokonNorm(oxirgi[4]), yangiId = dokonNorm(oxirgi[5]);
+  const R = (await V.qatorlar(T01)).filter(V.dokonMi);
+  const top = id => { const z = R.find(q => dokonNorm(q.x[0]) === id); return z ? z.x : null; };
+  const e = top(eskiId), y = top(yangiId);
+  if (!e || !y) throw xato('Do\'kon 01_Dokonlar da topilmadi: ' + (!e ? eskiId : yangiId));
+  const mayd = r0 => { let v = Number(r0[5]) || 0; const id = T(r0[0]); if (JF.juftmi(id)) { const ik = top(JF.ikkinchi(id)); if (ik) v += Number(ik.x ? ik.x[5] : ik[5]) || 0; } return v; };
+  x.dokon = T(e[0]); x.maydon = mayd(e); x.dk = { blok: T(e[2]), qavat: T(e[3]), nomer: T(e[4]), maydon: x.maydon };
+  const Y = { id: T(y[0]), blok: T(y[2]), qavat: T(y[3]), nomer: T(y[4]), maydon: mayd(y) };
+  const f = await KH.kochirHujjat(x, Y, { sana, sabab: '', xodim: '' });
+  const nom = 'Kochirish_' + no.replace(/\//g, '-') + '_' + KBH.kbFam(x.fish) + '_' + x.dokon + '_' + Y.id;
+  const fl = format === 'doc' ? { b64: f.docx.toString('base64'), nom: nom + '.docx', mime: DOCX } : { b64: f.pdf.toString('base64'), nom: nom + '.pdf', mime: 'application/pdf' };
+  return { ok: true, no, eski: x.dokon, yangi: Y.id, sana, b64: fl.b64, nom: fl.nom, mime: fl.mime, bet: f.bet,
+    natija: no + ': ' + x.dokon + ' → ' + Y.id + ' (' + KBH.kbDmy(sana) + ') — qo\'shimcha kelishuv va 2 ta dalolatnoma qayta tayyorlandi.' };
+}
+
+module.exports = { ijaraKochirKor, ijaraKochir, ijaraKochirPdf };
