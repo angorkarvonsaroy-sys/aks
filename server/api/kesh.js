@@ -20,12 +20,15 @@ const ISITISH_MS = 3 * 60 * 1000;    // orqa fon yangilash davri
 const FAOL_SEK = 20 * 60;            // oxirgi 20 daqiqada ishlagan xodimlar isitiladi
 
 // Eski tizimda faqat O'QIYDIGAN amallar (jadvalga yozmaydi). Ro'yxatda yo'q amal — yozuvchi hisoblanadi.
+// 08.12.2026: qaytaKor ro'yxatdan OLIB TASHLANDI. Sabab: 27/378 (Kadirova) ga 44 883 400 to'lov kiritilgandan 9 daqiqa keyin ham
+// qayta tuzish oynasi eski raqamni ko'rsatdi (to'langan 15 116 600, 1 ta to'lov) — javob keshdan kelgan. Bu oyna pul raqamlari bilan
+// ishlaydi va kuniga bir necha marta ochiladi, shuning uchun har safar Google'dan yangi o'qiladi.
 const OQISH = new Set(('qadamBoshlang qadamMijoz qadamNazorat qadamTarix qadamJamoa qadamYuristYol qadamSudKarta qadamTalabHolat qadamTgTel ' +
   'xodimBosh boshMalumot devonDirektor kbDirektor taminotDirektor sifatXodimlar sifatAsosiy bekorDirektor bekorHolat ' +
   'ijaraImzosizRoyxat ijaraImzosizHolat topRoyxat topMening topHozir topXodimlar tqRoyxat tasdiqRoyxat undBoshlang undMijoz ' +
   'xatBoshlang xatNazorat hujjatBoshlang hujjatNazorat hujjatlarRoyxati yuristBoshlang yuristIsh monBoshlang ' +
   'shartnomalar shartnomaBoshlang reyestrSotuv reyestrIjara hisobotMalumot bugungiTolovlar bugungiTashriflarHammasi ' +
-  'devonBoshlang devonIjroHolat devonChiqimOl taminotBoshlang taminotSvodOl qaytaOchiq qaytaKor qaytaHujjatlar ijroKorish kbHolat ijaraKochirKor ijaraKochirPdf tahrirHolat mijozTahrirHolat topshirishPdf dokonBolishKorish xaritaFaylOl ' +
+  'devonBoshlang devonIjroHolat devonChiqimOl taminotBoshlang taminotSvodOl qaytaOchiq qaytaHujjatlar ijroKorish kbHolat ijaraKochirKor ijaraKochirPdf tahrirHolat mijozTahrirHolat topshirishPdf dokonBolishKorish xaritaFaylOl ' +
   'mijozKarta jadvalHisob').split(/\s+/));
 const FAYL = new Set('qadamFayl kbFayl devonFayl bekorFayl tqFayl tasdiqFayl yhAloqaFayl'.split(' '));
 
@@ -75,7 +78,9 @@ async function yozuvdanKeyin(kod) {
   if (!kalitlar.length) return;
   await redis.del(kalitlar);
   const yaqinda = kalitlar.map(k => ({ k, ...JSON.parse(h[k]) })).filter(x => Date.now() - x.vaqt < 30 * 60 * 1000 && !FAYL.has(x.fn));
-  setTimeout(() => { for (const x of yaqinda) kopriqdanOl(kod, x.fn, x.args, x.k).catch(() => {}); }, 1500);
+  // 08.12.2026: 1500 ms kam edi — Google jadvalga yozilgan to'lov va undan hisoblanadigan formulalar (03 «Jami to'langan») ulgurmay,
+  // kesh ESKI holat bilan qayta to'lib qolardi. Endi 12 soniya.
+  setTimeout(() => { for (const x of yaqinda) kopriqdanOl(kod, x.fn, x.args, x.k).catch(() => {}); }, 12000);
 }
 
 // Fon: faol xodimlarning eskirgan o'qishlarini yangilab turish
