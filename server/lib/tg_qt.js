@@ -17,6 +17,18 @@ const klav = id => ({ inline_keyboard: [[{ text: '📎 Ҳужжатларни к
 const klavSabab = id => ({ inline_keyboard: SABAB.map((z, i) => [{ text: '✖ ' + z, callback_data: 'qt|S|' + id + '|' + i }])
   .concat([[{ text: '✍ Boshqa — yozaman', callback_data: 'qt|W|' + id }], [{ text: '↩ Orqaga', callback_data: 'qt|B|' + id }]]) });
 
+// xabar matni — api/qayta.js qaytaTekshiruvga va botdagi /qt buyrug'i uchun bitta joyda
+function xabarMatn(x) {
+  return '🔁 <b>Qayta tuzish tekshiruvda</b> (№' + s(x.id) + ')\n' + s(x.eski) + ' → <b>' + s(x.yangi) + '</b> · ' + s(x.fish) + ' · ' + s(x.dokon)
+    + '\nQiymat: ' + s(x.qiymat) + ' · to\'langan: ' + s(x.tolangan) + ' · qolgan: ' + s(x.qolgan)
+    + '\n' + s(x.oy) + ' oy, har oyning ' + s(x.kun) + '-kuni · ijrochi: ' + s(x.ijrochi)
+    + '\nAKS → 🏠 Bosh sahifa yoki 👤 Mijoz kartasi → 🔁 Qayta tuzish';
+}
+// botdagi /qt buyrug'i: tasdiq kutayotgan loyihalarni tugmalari bilan qayta yuboradi
+async function royxat(u) {
+  const R = (await require('../api/qayta')._ichki.qtRows()) || [];
+  return R.filter(z => s(z.holati) === 'Tekshiruvda');
+}
 // loyiha qatori (06k) — ko'zgudan
 async function sorov(id) {
   try { const R = await require('../api/qayta')._ichki.qtRows(); return (R || []).find(z => s(z.id) === s(id)) || null; } catch (e) { return null; }
@@ -111,4 +123,4 @@ async function radMatn(ctx, m, chat, matn0, id, h) {
   } catch (e) { await h.yubor(ctx, chat, '⚠ ' + TT.esc(e.message)).catch(() => {}); return { tur: 'qt sabab', kim, nima: id, natija: '⚠ ' + e.message }; }
 }
 
-module.exports = { yubor, yuborFon, natija, natijaFon, bajar, tugma, radMatn, klav, klavSabab, sorov, SABAB, SKAN };
+module.exports = { yubor, yuborFon, natija, natijaFon, bajar, tugma, radMatn, klav, klavSabab, sorov, xabarMatn, royxat, SABAB, SKAN };

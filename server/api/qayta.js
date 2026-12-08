@@ -354,7 +354,7 @@ async function qaytaTekshiruvga(args) {
   await yangila([QT_VARAQ, TOP_V]);
   // 08.12.2026 (direktor qarori): xabar «✅ Tasdiqlash» / «✖ Qaytarish» tugmalari bilan boradi — qaror uchun ilovaga kirish shart emas (lib/tg_qt.js).
   // Tugma qo'yib bo'lmasa (bot yo'q yoki direktor chati topilmasa) — avvalgidek oddiy matn, qaror ilovada.
-  require('../lib/tg_qt').yuborFon(u.kod, x.id, '🔁 <b>Qayta tuzish tekshiruvda</b> (№' + x.id + ')\n' + x.eski + ' → <b>' + x.yangi + '</b> · ' + x.fish + ' · ' + x.dokon + '\n4 ta imzolangan skan yuklandi — ' + u.fish + '\nAKS → 🏠 Bosh sahifa yoki 👤 Mijoz kartasi → 🔁 Qayta tuzish');
+  require('../lib/tg_qt').yuborFon(u.kod, x.id, require('../lib/tg_qt').xabarMatn(x));
   return { ok: true };
 }
 

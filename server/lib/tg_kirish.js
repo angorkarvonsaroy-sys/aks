@@ -163,6 +163,18 @@ async function xabar(ctx, m) {
     const u = await TT.tgXodim(from);
     if (u && u.admin) { try { await TT.xulosaYubor(ctx, chat, true); } catch (e) { await yubor(ctx, chat, '⚠ ' + e.message).catch(() => {}); } return { tur: '/tekshiruv', kim: u.fish, natija: 'xulosa yuborildi' }; }
   }
+  // 08.12.2026 (direktor): /qt — tasdiq kutayotgan qayta tuzish loyihalarini tugmalari bilan qayta yuborish (eski xabarda tugma bo'lmasa ham ishlaydi)
+  if (/^\/qt(@\w+)?\s*$/i.test(matn)) {
+    const u = await TT.tgXodim(from);
+    if (!u || !u.admin) { await yubor(ctx, chat, '❌ Bu buyruq faqat direktor uchun.'); return { tur: '/qt', natija: 'ruxsat yo\'q' }; }
+    const QT = require('./tg_qt');
+    let L = [];
+    try { L = await QT.royxat(u); } catch (e) { await yubor(ctx, chat, '⚠ ' + TT.esc(e.message)); return { tur: '/qt', kim: u.fish, natija: '⚠ ' + e.message }; }
+    if (!L.length) { await yubor(ctx, chat, 'Тасдиқ кутаётган қайта тузиш лойиҳаси йўқ.'); return { tur: '/qt', kim: u.fish, natija: 'bo\'sh' }; }
+    if (ctx.quruq) { L.forEach(x => ctx.log.push({ yozuv: '/qt → №' + x.id + ' ' + x.eski + ' → ' + x.yangi })); return { tur: '/qt', kim: u.fish, natija: '(quruq) ' + L.length }; }
+    for (const x of L) { try { await QT.yubor(u.kod, x.id, QT.xabarMatn(x)); } catch (e) { console.error('/qt:', e.message); } }
+    return { tur: '/qt', kim: u.fish, natija: L.length + ' ta loyiha yuborildi' };
+  }
   // 06.12.2026 (direktor): /guruh <matn> — direktor bot orqali hisobot guruhiga xabar yuboradi (xabar BOT nomidan ketadi, direktor nomidan emas).
   {
     const g = matn.match(/^\/guruh(@\w+)?(?:\s+([\s\S]+))?$/i);
