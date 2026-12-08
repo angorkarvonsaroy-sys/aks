@@ -190,6 +190,7 @@ async function radMatn(ctx, m, chat, matn) {
   if (o && o.rx) return require('./tg_ruxsat').radMatn(ctx, m, chat, matn, o.rx, { javobla, klavQoy, yubor });   // 🙋 ruxsat so'rovi rad sababi
   if (o && o.yq) return require('./tg_yurist').radMatn(ctx, m, chat, matn, o, { javobla, klavQoy, yubor });   // ⚖ ish qabul qilishdagi kamchilik
   if (o && o.kb) return require('./tg_kb').radMatn(ctx, m, chat, matn, o.kb, { javobla, klavQoy, yubor });   // 🤝 kelishuv bilan bekor qilishni rad etish sababi
+  if (o && o.qt) return require('./tg_qt').radMatn(ctx, m, chat, matn, o.qt, { javobla, klavQoy, yubor });   // 🔁 qayta tuzishni qaytarish sababi
   let kim = '';
   try {
     const u = await TT.tgXodim(m.from && m.from.id); if (!u) throw new Error('Siz AKS TIZIM xodimlari ro\'yxatida yo\'qsiz.'); kim = u.fish;
@@ -379,6 +380,7 @@ async function tugma(ctx, cb) {
   if (d[0] === 'rx') return require('./tg_ruxsat').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🙋 «Bugungi ish» ruxsat so'rovlari
   if (d[0] === 'yq') return require('./tg_yurist').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // ⚖ ishni botdan qabul qilish
   if (d[0] === 'kb') return require('./tg_kb').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🤝 ijara kelishuv bilan bekor — skan ostidagi tugmalar
+  if (d[0] === 'qt') return require('./tg_qt').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🔁 shartnomani qayta tuzishni botdan tasdiqlash (08.12.2026)
   if (d[0] !== 'ts') return { tur: 'tugma', nima: s(cb.data), natija: 'noma\'lum — e\'tiborsiz' };
   const amal = d[1], k = d[2], chat = cb.message && cb.message.chat ? s(cb.message.chat.id) : '', msg = cb.message ? cb.message.message_id : 0;
   const u = await TT.tgXodim(cb.from && cb.from.id);

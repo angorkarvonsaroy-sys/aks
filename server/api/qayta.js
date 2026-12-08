@@ -352,8 +352,9 @@ async function qaytaTekshiruvga(args) {
   });
   if (yoq) return eskiTizim('qaytaTekshiruvga', u, args.slice(1));
   await yangila([QT_VARAQ, TOP_V]);
-  koprik.chaqir('koprikTgYubor', u.kod, ['🔁 <b>Qayta tuzish tekshiruvda</b> (№' + x.id + ')\n' + x.eski + ' → <b>' + x.yangi + '</b> · ' + x.fish + ' · ' + x.dokon + '\n4 ta imzolangan skan yuklandi — ' + u.fish + '\nAKS → 🏠 Bosh sahifa yoki 👤 Mijoz kartasi → 🔁 Qayta tuzish'])
-    .catch(e => console.error('qayta tg:', e.message));
+  // 08.12.2026 (direktor qarori): xabar «✅ Tasdiqlash» / «✖ Qaytarish» tugmalari bilan boradi — qaror uchun ilovaga kirish shart emas (lib/tg_qt.js).
+  // Tugma qo'yib bo'lmasa (bot yo'q yoki direktor chati topilmasa) — avvalgidek oddiy matn, qaror ilovada.
+  require('../lib/tg_qt').yuborFon(u.kod, x.id, '🔁 <b>Qayta tuzish tekshiruvda</b> (№' + x.id + ')\n' + x.eski + ' → <b>' + x.yangi + '</b> · ' + x.fish + ' · ' + x.dokon + '\n4 ta imzolangan skan yuklandi — ' + u.fish + '\nAKS → 🏠 Bosh sahifa yoki 👤 Mijoz kartasi → 🔁 Qayta tuzish');
   return { ok: true };
 }
 
@@ -375,6 +376,7 @@ async function qaytaQaytar(args) {
   });
   if (yoq) return eskiTizim('qaytaQaytar', u, args.slice(1));
   await yangila([QT_VARAQ, TOP_V]);
+  require('../lib/tg_qt').natijaFon(id, '✖ Qaytarildi — ' + u.fish + (izoh ? ': ' + izoh : ''));   // 08.12.2026: botdagi tugmalar o'chadi
   try { const xd = (await TP.topXodimlar()).find(z => z.fish === x.ijrochi);
     if (xd && xd.tg) koprik.chaqir('koprikTgChat', u.kod, [xd.tg, '↩ <b>Qayta tuzish qaytarildi</b> (' + x.eski + ' → ' + x.yangi + ')\nSabab: ' + izoh + '\nAKS → 📌 Topshiriqlar → 🔁 Ochish']).catch(e => console.error('qayta tg:', e.message)); } catch (e) { }
   return { ok: true };
@@ -661,6 +663,7 @@ async function qaytaTasdiq(args) {
   if (yoq) return eskiTizim('qaytaTasdiq', u, args.slice(1));
   const tsh = await SY.tashrifAvto(qtIsoD(x.sana), x.mid, 'Дўкон сотиб олиш масаласида', x.ijrochi || u.fish, 'Шартнома ' + x.yangi + ' (қайта тузиш)');
   await yangila(['03_Sotuv_shartnomalar', '03b_Tolov_jadvali', '05_Tolovlar', '05b_Bufer_tolovlar', QT_VARAQ, TOP_V].concat(tsh === 'yozildi' ? ['01b_Tashrif_jurnali'] : []));
+  require('../lib/tg_qt').natijaFon(x.id, '✅ Tasdiqlandi — ' + x.eski + ' → ' + x.yangi + ' · ' + u.fish);   // 08.12.2026: botdagi tugmalar o'chadi
   koprik.chaqir('koprikTgYubor', u.kod, ['🔁 <b>Shartnoma qayta tuzildi</b>\n' + x.eski + ' → <b>' + x.yangi + '</b> · ' + x.fish + ' · ' + x.dokon + '\nTo\'langan ' + qtFmt(x.tolangan) + ' dastlabki to\'lovga o\'tdi (' + natija.tolovlar + ' ta to\'lov)\nQolgan ' + qtFmt(x.qolgan) + ' · ' + x.oy + ' oy × ' + qtFmt(natija.oylik) + ' · tugash ' + natija.tugash + (natija.qosh ? '\n➕ Loyihadan keyin kirgan to\'lov ' + qtFmt(natija.qosh) + ' — oylik to\'lovlarga hisoblandi (haqiqiy qoldiq ' + qtFmt(x.qolgan - natija.qosh) + ')' : '') + '\nTasdiqladi: ' + u.fish])
     .catch(e => console.error('qayta tg:', e.message));
   return natija;
