@@ -145,7 +145,7 @@ async function kechkiHisobot(kod, opt = {}) {
   //   dushanba 20:00 — kunlik (shanba+yakshanba+dushanba) [+ oylik, agar oy shu uch kun ichida tugagan bo'lsa]
   //   seshanba..juma  — odatdagidek
   const bayram = BAYRAM[bugun] || '';
-  if (hk === 0 && !bayram && !opt.quruq) return { yuborilmadi: 'yakshanba — bank ishlamaydi; bu kungi shartnoma va tushum keyingi ish kunidagi hisobotda beriladi' };
+  if (hk === 0 && !bayram && !opt.quruq && !opt.korsat) return { yuborilmadi: 'yakshanba — bank ishlamaydi; bu kungi shartnoma va tushum keyingi ish kunidagi hisobotda beriladi' };
   const M = [];
   if (bayram) M.push({ nom: 'bayram tabrigi (' + bayram + ')', matn: bayramTabrik(bugun) });   // bayram kuni — faqat tabrik, hisobot keyingi ish kunida
   if (!bayram && !shanba) { const bosh = davrBosh(bugun);   // oldingi dam olish va bayram kunlari shu hisobotga qo'shiladi
@@ -160,6 +160,9 @@ async function kechkiHisobot(kod, opt = {}) {
   if (opt.quruq && !M.some(z => /^oylik/.test(z.nom))) M.push({ nom: 'oylik — NAMUNA: faqat oy tugagan kuni yuboriladi', matn: await oylikMatn(bugun) });
   if (opt.quruq && !bayram) M.push({ nom: 'bayram tabrigi — NAMUNA: faqat rasmiy bayram kunlari', matn: bayramTabrik('2026-12-08') });
   if (opt.quruq) return { quruq: true, xabarlar: M.map(z => ({ kimga: 'GURUH (tgGuruh_) — ' + z.nom, matn: z.matn })) };
+  // 09.12.2026 DIREKTOR QARORI: pauza holatida hisobot guruhga ketmaydi — direktorga «📤 Гуруҳга юбориш» tugmasi bilan boradi (lib/tg_hisobot.js)
+  const HS = require('./tg_hisobot');
+  if (opt.korsat || !(await HS.avtoYoqilgan())) return HS.oldinKorsat(kod, bugun, M);
   // eski tizim: birinchi xatoda to'xtaydi (trigger xato). Bu yerda: hech biri ketmagan bo'lsa — xato (jadval 1 daqiqadan keyin qayta uradi); qismi ketgan bo'lsa — qayta yuborilmaydi
   let ok = 0; const xato = [];
   for (const z of M) { try { await koprik.chaqir('koprikTgGuruh', kod, [z.matn]); ok++; } catch (e) { if (!ok) throw e; xato.push(z.nom + ': ' + e.message); } }

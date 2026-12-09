@@ -175,6 +175,28 @@ async function xabar(ctx, m) {
     for (const x of L) { try { await QT.yubor(u.kod, x.id, QT.xabarMatn(x)); } catch (e) { console.error('/qt:', e.message); } }
     return { tur: '/qt', kim: u.fish, natija: L.length + ' ta loyiha yuborildi' };
   }
+  // 09.12.2026 (direktor): /hisobot — hozirgi hisobotni ko'rish · /pauza — guruhga avtomatik yubormaslik · /avto — qayta yoqish (lib/tg_hisobot.js)
+  {
+    const hm = matn.match(/^\/(hisobot|pauza|avto)(@\w+)?\s*$/i);
+    if (hm) {
+      const amal = hm[1].toLowerCase(), u = await TT.tgXodim(from);
+      if (!u || !u.admin) { await yubor(ctx, chat, '\u274c Bu buyruq faqat direktor uchun.'); return { tur: '/' + amal, natija: 'ruxsat yo\'q' }; }
+      const HS = require('./tg_hisobot');
+      if (amal === 'pauza' || amal === 'avto') {
+        if (ctx.quruq) { ctx.log.push({ yozuv: 'hisobot:avto \u2190 ' + (amal === 'avto' ? '1' : '0') }); return { tur: '/' + amal, kim: u.fish, natija: '(quruq)' }; }
+        await HS.avtoQoy(amal === 'avto');
+        await yubor(ctx, chat, amal === 'avto'
+          ? '\u2705 <b>\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u043a \u044e\u0431\u043e\u0440\u0438\u0448 \u0451\u049b\u0438\u043b\u0434\u0438.</b>\n\u04b2\u0438\u0441\u043e\u0431\u043e\u0442 \u0441\u043e\u0430\u0442 20:00 \u0434\u0430 \u0433\u0443\u0440\u0443\u04b3\u0433\u0430 \u045e\u0437\u0438 \u043a\u0435\u0442\u0430\u0434\u0438.'
+          : '\u23f8 <b>\u041f\u0430\u0443\u0437\u0430 \u049b\u045e\u0439\u0438\u043b\u0434\u0438.</b>\n\u04b2\u0438\u0441\u043e\u0431\u043e\u0442 \u0433\u0443\u0440\u0443\u04b3\u0433\u0430 \u043a\u0435\u0442\u043c\u0430\u0439\u0434\u0438 \u2014 \u0441\u043e\u0430\u0442 20:00 \u0434\u0430 \u0441\u0438\u0437\u0433\u0430 \u0442\u0443\u0433\u043c\u0430\u0441\u0438 \u0431\u0438\u043b\u0430\u043d \u043a\u0435\u043b\u0430\u0434\u0438.');
+        return { tur: '/' + amal, kim: u.fish, natija: amal === 'avto' ? 'avto yoqildi' : 'pauza' };
+      }
+      if (ctx.quruq) { ctx.log.push({ yozuv: '/hisobot \u2014 hozirgi hisobot' }); return { tur: '/hisobot', kim: u.fish, natija: '(quruq)' }; }
+      let r = null;
+      try { r = await require('./kunlik_xabar').kechkiHisobot(u.kod, { korsat: true }); }
+      catch (e) { await yubor(ctx, chat, '\u26a0 ' + TT.esc(e.message)); return { tur: '/hisobot', kim: u.fish, natija: '\u26a0 ' + e.message }; }
+      return { tur: '/hisobot', kim: u.fish, natija: s((r || {}).yuborilmadi || (r || {}).yuborildi || '').slice(0, 120) };
+    }
+  }
   // 06.12.2026 (direktor): /guruh <matn> — direktor bot orqali hisobot guruhiga xabar yuboradi (xabar BOT nomidan ketadi, direktor nomidan emas).
   {
     const g = matn.match(/^\/guruh(@\w+)?(?:\s+([\s\S]+))?$/i);
@@ -392,7 +414,8 @@ async function tugma(ctx, cb) {
   if (d[0] === 'rx') return require('./tg_ruxsat').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🙋 «Bugungi ish» ruxsat so'rovlari
   if (d[0] === 'yq') return require('./tg_yurist').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // ⚖ ishni botdan qabul qilish
   if (d[0] === 'kb') return require('./tg_kb').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🤝 ijara kelishuv bilan bekor — skan ostidagi tugmalar
-  if (d[0] === 'qt') return require('./tg_qt').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🔁 shartnomani qayta tuzishni botdan tasdiqlash (08.12.2026)
+  if (d[0] === 'qt') return require('./tg_qt').tugma(ctx, cb, d, { javobla, klavQoy, yubor });
+  if (d[0] === 'hs') return require('./tg_hisobot').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 📊 kechki hisobotni guruhga yuborish tasdig'i (09.12.2026)   // 🔁 shartnomani qayta tuzishni botdan tasdiqlash (08.12.2026)
   if (d[0] !== 'ts') return { tur: 'tugma', nima: s(cb.data), natija: 'noma\'lum — e\'tiborsiz' };
   const amal = d[1], k = d[2], chat = cb.message && cb.message.chat ? s(cb.message.chat.id) : '', msg = cb.message ? cb.message.message_id : 0;
   const u = await TT.tgXodim(cb.from && cb.from.id);
