@@ -3,7 +3,8 @@
 // qdSnap_ (ertalabki navbat, eski tizimda Script Properties QD_NAVBAT_*) — 02.11.2026 dan server bazasida (qd_navbat, lib/sozlama.js), ko'priksiz.
 // Koprik eski bo'lsa — Redis'dagi kunlik ro'yxat (faqat server ichida).
 'use strict';
-const BQ = require('../lib/bayroq');   // yozuv/vaqt bayroqlari — standart holat kodda (02.11.2026)
+const BQ = require('../lib/bayroq');
+const SD = require('../lib/qadam_sodda');   // sodda kunlik reja (sinov bayrog'i; standart — o'chiq)   // yozuv/vaqt bayroqlari — standart holat kodda (02.11.2026)
 const S = require('./sessiya');
 const V = require('../lib/varaq');
 const J = require('../lib/jurnallar');
@@ -249,6 +250,9 @@ function qdMijoz(x, fish, act0, top0, bekorOchiq, o, Jn, KT, bugun) {
   const ochiqQ = qadam.filter(z => z.holat === 'kutadi');
   let gi = QD_GURUH.findIndex(g => (ochiqQ.length ? ochiqQ : qadam).some(z => g[2](z))); if (gi < 0) gi = QD_GURUH.length - 1;
   const faol = act.length > 0;
+  // SODDA reja: undiruvchining O'ZI bugun shu mijoz bo'yicha kamida bitta ish yozgan bo'lsa — mijoz bugun bajarilgan sanaladi; qolgan qadamlar «keyinroq»
+  const sodda = !!(o && o.sodda), ozi = act.some(a => a.kim && qdTeng(a.kim, fish) && a.tur !== 'xatbekor');
+  let keyinN = 0; if (sodda) qadam.forEach(z => { const g = SD.keyinGuruh(z); if (g) { z.keyin = g; keyinN++; } });
   const M = Number(x.muddati) > 100000, xatKech = (x.xatKechikdi > 0 || (x.xatEskirgan && x.xatEskirgan.length)) ? 1 : 0;
   const topQ = qadam.find(z => z.topId && z.holat === 'kutadi'), xavf = (x.xavf || []).slice();
   const nom = topQ ? (kutTug ? '⏸️ Bugun tayyor — ' : '📌 ') + (topQ.tur === 'olib' ? 'Direktor huzuriga olib kelish' : topQ.tur === 'talab' ? 'Talabnoma topshirig\'i' : topQ.tur === 'hj' ? 'Hujjat topshirig\'i' : 'Skan topshirig\'i')
@@ -263,16 +267,18 @@ function qdMijoz(x, fish, act0, top0, bekorOchiq, o, Jn, KT, bugun) {
       avto: /^(davo|vada|tolov|xat|skan|bekor|bufer|talab|hj|skanq|skanu|skanz)$/.test(t.qoida) || (t.qoida === 'yutop' && qdYuHj(t)), qolda: /^(qayta|devon)\|/.test(t.kalit), isbotMaj: t.isbotMaj || '', tasdiqchi: TS.topTasdiqchi(t) })),
     bugun: act.slice().sort((a, b) => a.srt < b.srt ? -1 : 1).map(a => ({ vaqt: a.vaqt, ik: a.ik, matn: a.matn })),
     kutishda: kutish, kutishTugadi: kutTug,
-    qoldi, kutish: kutishN, savat: qoldi === 0 && kutishN > 0, faol, boshlangan: faol && qoldi > 0 ? 1 : 0, tugadi: faol && qoldi === 0 && kutishN === 0, yopildi: yop ? { holat: yop.holat, sabab: yop.sabab } : null };
+    qoldi, kutish: kutishN, savat: qoldi === 0 && kutishN > 0, faol, boshlangan: !sodda && faol && qoldi > 0 ? 1 : 0, tugadi: sodda ? ozi : (faol && qoldi === 0 && kutishN === 0),
+    keyin: keyinN, keyinQoldi: sodda && ozi ? qoldi + kutishN : 0, yopildi: yop ? { holat: yop.holat, sabab: yop.sabab } : null };
 }
 
 // ------------------------------------------------------------------ HISOB (qdHisob_)
 async function qdHisob(kod, fishlar, bugun, XD) {
   XD = XD || await qdXodimlar();
+  const sodda = await SD.yoniq(), maqsad = sodda ? SD.MAQSAD : QD_MAQSAD;
   const dmy = bugun.split('-').reverse().join('.');
   const F = {}; fishlar.forEach(f => { const x = XD.find(z => qdTeng(z.fish, f)); const h = x ? x.huquq : [];
     const bor = k => h.indexOf('admin') >= 0 || h.indexOf(k) >= 0;
-    F[f] = { hamma: [], navbat: [], savat: [], bajarildi: [], qoshimcha: [], otkaz: [], kech: [], kutilmoqda: [], kutishBugun: [], huquq: { xat: bor('xat'), hujjat: bor('hujjat') }, L: [] }; });
+    F[f] = { hamma: [], navbat: [], savat: [], bajarildi: [], qoshimcha: [], otkaz: [], kech: [], kutilmoqda: [], kutishBugun: [], huquq: { xat: bor('xat'), hujjat: bor('hujjat') }, L: [], sodda, maqsad }; });
   const egasi = fish => fishlar.find(f => qdTeng(f, fish));
   const Pf = await P.undPortfel(x => !!x.undiruvchi && !!egasi(x.undiruvchi), kod);
   const XJ = await J.xatJurnal();
@@ -316,7 +322,10 @@ async function qdHisob(kod, fishlar, bugun, XD) {
     const tugNo = {}; o.hamma.forEach(m => { if (m.tugadi) tugNo[m.no] = 1; });
     const B = o.L;
     // reja — bugun haqiqatan talab qilinadigan son: 15 ta yoki ertalabki navbatda shundan kam bo'lsa — navbatdagi hammasi (ijro intizomi ham shunday hisoblaydi)
-    o.son = { maqsad: QD_MAQSAD, reja: Math.min(QD_MAQSAD, o.hamma.filter(m => m.navbatda).length), bajarildi: o.bajarildi.length, qoshimcha: o.qoshimcha.length, navbat: o.navbat.length,
+    // SODDA reja: «keyinroq» — qog'oz ishlari guruhlar bo'yicha (kunlik hisobga kirmaydi)
+    o.keyin = { skan: 0, hujjat: 0, malumot: 0, isbot: 0, jami: 0 };
+    if (sodda) o.hamma.forEach(m => { if (m.yopildi) return; m.qadam.forEach(z => { if (z.keyin) { o.keyin[z.keyin]++; o.keyin.jami++; } }); });
+    o.son = { maqsad, sodda, keyin: o.keyin.jami, reja: Math.min(maqsad, o.hamma.filter(m => m.navbatda).length), bajarildi: o.bajarildi.length, qoshimcha: o.qoshimcha.length, navbat: o.navbat.length,
       otkazildi: o.otkaz.filter(r => !tugNo[r.no]).length, otkazJami: o.otkaz.length, kech: o.kech.length, aloqa, vada, xat, savat: o.savat.length,
       davoOtgan: B.filter(x => x.davoOtgan && Number(x.muddati) > 100000).length,
       portfel: B.length, qizil: B.filter(x => (x.buyruq || []).some(b => b.d === 'q')).length, buzilgan: B.filter(x => x.buzilgan && Number(x.muddati) > 100000).length,
@@ -443,7 +452,7 @@ async function xatYangiQoida() { try { return (await BQ.vaqt('ijro_kechki')); } 
 function ijroKun(h, fish, bugun, Xj, T, Sx, hozir0, yangi) {   // hozir0 — sinovda eski trigger vaqti (18:15); yangi — xat muhlati qoidasi
   const hozir = hozir0 || TS.topHozirIso();
   const navbatda = h.hamma.filter(m => m.navbatda).length;
-  const rT = Math.min(QD_MAQSAD, navbatda), rB = Math.min(rT, h.bajarildi.length);
+  const rT = Math.min(h.maqsad || QD_MAQSAD, navbatda), rB = Math.min(rT, h.bajarildi.length);
   const nT = h.nazorat ? h.nazorat.kerak : 0, nB = nT - (h.nazorat ? h.nazorat.qilinmadi : 0);
   // eski: bugun chiqarilgan xatlar — bugun yetkazilganmi; yangi: muhlati bugun tugaydigan xatlar — muhlatigacha yetkazilganmi
   const xs = Xj.filter(x => (yangi ? xatMuhlat(X.xatIso(x.sana)) === bugun : X.xatIso(x.sana) === bugun) && x.holati !== 'Bekor' && Sx[x.no] && qdTeng(Sx[x.no].undiruvchi, fish));
@@ -473,7 +482,7 @@ async function qadamBoshlang([kodSes]) {
   let ijro = null; try { ijro = await ijroQisqa(u.fish, H, bugun); } catch (e) { console.error('ijroQisqa:', e.message); }
   return { ok: true, fish: u.fish, ism: (String(u.fish).trim().split(/\s+/)[1] || u.fish), bugun,
     sana: QD_KUN[hk].charAt(0).toUpperCase() + QD_KUN[hk].slice(1) + ', ' + d.getUTCDate() + '-' + QD_OY[d.getUTCMonth()],
-    maqsad: QD_MAQSAD, son: H.son, navbat: H.navbat, bajarildi: H.bajarildi.map(qdQisqa), qoshimcha: H.qoshimcha.map(qdQisqa),
+    maqsad: H.maqsad || QD_MAQSAD, sodda: !!H.sodda, keyin: H.keyin, son: H.son, navbat: H.navbat, bajarildi: H.bajarildi.map(qdQisqa), qoshimcha: H.qoshimcha.map(qdQisqa),
     savat: H.savat.map(m => ({ no: m.no, fish: m.fish, dokon: m.dokon, xatlar: m.xatlar })),
     kutilmoqda: H.kutilmoqda,
     nazorat: H.nazorat, ijro,
@@ -490,7 +499,7 @@ async function qadamJamoa([kodSes]) {
   const bugun = V.bugun();
   const XD = (await qdXodimlar()).filter(x => x.undiruvchi);
   const H = await qdHisob(u.kod, XD.map(x => x.fish), bugun, XD);
-  return { bugun, maqsad: QD_MAQSAD, xodimlar: XD.map(x => { const h = H[x.fish];
+  return { bugun, maqsad: (await SD.yoniq()) ? SD.MAQSAD : QD_MAQSAD, xodimlar: XD.map(x => { const h = H[x.fish];
     return { fish: x.fish, ism: x.ism, tg: !!x.tg, son: h.son, otkaz: h.otkaz, kech: h.kech.map(k => ({ no: k.no, fish: k.fish, qadam: k.qadam, sabab: k.sabab, vaqt: k.vaqt })),
       bajarildi: h.bajarildi.map(qdQisqa) }; }) };
 }
@@ -904,5 +913,5 @@ async function ijroKorish([kodSes, d]) {
 
 module.exports = { qadamBoshlang, qadamMijoz, qadamJamoa, qadamNazorat, qadamSudKarta, qadamYuristYol, qadamTarix, qadamFayl, qadamTgTel, qadamTalabHolat, ijroKorish, qadamKutish };
 // ichki (amal emas): XodimBosh uchun — qadamXulosa_ (Qadam.gs)
-async function qadamXulosa(kod, fish, bugun) { const H = (await qdHisob(kod, [fish], bugun || V.bugun()))[fish]; return Object.assign({ maqsad: QD_MAQSAD }, H.son); }
+async function qadamXulosa(kod, fish, bugun) { const H = (await qdHisob(kod, [fish], bugun || V.bugun()))[fish]; return Object.assign({ maqsad: H.maqsad || QD_MAQSAD }, H.son); }
 module.exports._ichki = { qdMijoz, qadamXulosa, qdSnap, ijroTrigger, qdHisob, qdTur, qdXatNom, ijroKun, ijroTopKun, ijroFoiz, ijroYig, ijroPog, QD_MAQSAD, QD_KUN, QD_OY, IJRO_KS, xatMuhlat, xatIshKun, xatYangiQoida };

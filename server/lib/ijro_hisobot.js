@@ -85,7 +85,7 @@ async function yig(kod, opt = {}) {
   const UU = XO.filter(x => x.undiruvchi);
   const H = UU.length ? await q.qdHisob(kod, UU.map(x => x.fish), bugun, XD) : {};
   const hozir = TS.topHozirIso();
-  const QM = q.QD_MAQSAD;
+  const QM = (UU.length && H[UU[0].fish] && H[UU[0].fish].maqsad) || q.QD_MAQSAD;   // sodda reja yoniq bo'lsa — 6
 
   const R = [];
   for (const x of XO) {

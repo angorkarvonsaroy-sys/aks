@@ -72,8 +72,8 @@ async function qadamKechki(kod, opt = {}) {
   const XD = (await IY().qdXodimlar()).filter(x => x.undiruvchi);
   if (!XD.length) return { yuborilmadi: 'Undiruvchi yo\'q.' };
   const H = await q.qdHisob(kod, XD.map(x => x.fish), bugun, XD);
-  const QM = q.QD_MAQSAD;
-  let kam = 0; const M = ['🌙 <b>Bugungi ish natijasi</b> — ' + dmy(bugun) + ', ' + q.QD_KUN[hk], 'Reja: har undiruvchiga kuniga ' + QM + ' ta mijoz to\'liq ishlanishi.', ''];
+  const h0 = H[XD[0].fish] || {}, QM = h0.maqsad || q.QD_MAQSAD;   // sodda reja yoniq bo'lsa — 6 ta, har biriga bitta ish
+  let kam = 0; const M = ['🌙 <b>Bugungi ish natijasi</b> — ' + dmy(bugun) + ', ' + q.QD_KUN[hk], h0.sodda ? 'Reja: har undiruvchiga kuniga ' + QM + ' ta mijoz, har biriga kamida bitta ish.' : 'Reja: har undiruvchiga kuniga ' + QM + ' ta mijoz to\'liq ishlanishi.', ''];
   XD.forEach(x => { const h = H[x.fish], sn = h.son;
     const rj = sn.reja != null ? sn.reja : QM;   // navbatda 15 tadan kam bo'lsa — navbatdagi hammasi
     const yetdi = sn.bajarildi >= rj; if (!yetdi || (h.nazorat && h.nazorat.qilinmadi)) kam++;
