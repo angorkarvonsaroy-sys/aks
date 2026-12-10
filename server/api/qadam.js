@@ -3,8 +3,8 @@
 // qdSnap_ (ertalabki navbat, eski tizimda Script Properties QD_NAVBAT_*) — 02.11.2026 dan server bazasida (qd_navbat, lib/sozlama.js), ko'priksiz.
 // Koprik eski bo'lsa — Redis'dagi kunlik ro'yxat (faqat server ichida).
 'use strict';
-const BQ = require('../lib/bayroq');
-const SD = require('../lib/qadam_sodda');   // sodda kunlik reja (sinov bayrog'i; standart — o'chiq)   // yozuv/vaqt bayroqlari — standart holat kodda (02.11.2026)
+const BQ = require('../lib/bayroq');   // yozuv/vaqt bayroqlari — standart holat kodda (02.11.2026)
+const SD = require('../lib/qadam_sodda');   // sodda kunlik reja (11.12.2026): 6 ta mijoz, bitta ish yozilsa sanaladi
 const S = require('./sessiya');
 const V = require('../lib/varaq');
 const J = require('../lib/jurnallar');

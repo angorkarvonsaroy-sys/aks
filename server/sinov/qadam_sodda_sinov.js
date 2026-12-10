@@ -6,7 +6,7 @@ const Module = require('module');
 const asl = Module._load;
 const soxta = () => new Proxy(function () {}, { get: (t, k) => k === 'then' ? undefined : soxta(), apply: () => soxta(), construct: () => soxta() });
 Module._load = function (nom, ota, asosiy) {   // o'rnatilmagan paketlar (pg, ioredis, …) va baza ulanishi o'rniga bo'sh nusxa
-  if (/(^|\/)db$/.test(nom)) return { redis: { get: async () => null, set: async () => 'OK' }, pool: soxta(), pg: soxta() };
+  if (/(^|\/)db$/.test(nom)) return { redis: { get: async () => global.SOXTA_KALIT || null, set: async () => 'OK' }, pool: soxta(), pg: soxta() };
   try { return asl.apply(this, arguments); } catch (e) { if (e.code === 'MODULE_NOT_FOUND' && !/^[./]/.test(nom)) return soxta(); throw e; }
 };
 const Q = require('../api/qadam')._ichki, SD = require('../lib/qadam_sodda');
@@ -39,7 +39,11 @@ tek('boshqa xodim yozgan ish undiruvchiga sanalmaydi', m.tugadi === false);
 tek('kunlik reja soni — 6', SD.MAQSAD === 6);
 
 (async () => {
-  tek('bayroq standart holatda O\'CHIQ (Redis\'da kalit yo\'q)', (await SD.yoniq()) === false && SD.STANDART === false);
+  tek('bayroq standart holatda YONIQ (Redis\'da kalit yo\'q)', (await SD.yoniq()) === true && SD.STANDART === true);
+  global.SOXTA_KALIT = '0';
+  tek('Redis kaliti 0 — qoida o\'chadi (tez o\'chirish yo\'li)', (await SD.yoniq()) === false);
+  global.SOXTA_KALIT = '1';
+  tek('Redis kaliti 1 — qoida yoniq', (await SD.yoniq()) === true);
   console.log(xato ? '\n❌ ' + xato + ' ta sinov o\'tmadi' : '\n✅ hamma sinov o\'tdi');
   process.exit(xato ? 1 : 0);
 })();
