@@ -389,14 +389,19 @@ function bekorSkanSana(z, sana) {   // bekorSkanSana_
   if (bIso && sana < bIso) throw new S.Xato('Sana buyruq sanasidan (' + z.sana + ') oldin bo\'lolmaydi.');
 }
 const bekorSh = z => ({ no: z.no, tur: z.tur === 'Ijara' ? 'ijara' : 'sotuv', fish: z.fish, dokon: z.dokon });
-async function holatYoz(z, kataklar) {   // bekorHolatYangila_ — ikkala skan bo'lsa «Tasdiq kutilmoqda»
+async function holatYoz(z, kataklar) {   // bekorHolatYangila_ — ikkala skan bo'lsa «Tasdiq kutilmoqda». Qaytaradi: true — endi direktor tasdig'ini kutadi
+  let tayyor = false;
   await QY.qulf('bekor', async () => {
     const y = (await bekorJurnalYangi()).find(q => s(q.id) === s(z.id)) || z;
     const bSkan = kataklar.bSkan !== undefined ? kataklar.bSkan : y.bSkan, xSkan = kataklar.xSkan !== undefined ? kataklar.xSkan : y.xSkan;
     await G.yoz(env.aksBazaId, kataklar.Y.concat([kat(y.qator, 7, [bSkan && xSkan ? 'Tasdiq kutilmoqda' : 'Hujjatlar kutilmoqda'])]), env.googleKey);
+    tayyor = !!(bSkan && xSkan);
   });
   await yangila();
+  return tayyor;
 }
+// 11.12.2026 (direktor): ikkala skan yuklangach so'rov direktorga Telegram'da skanlar va «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js) — avval bu haqda xabar bo'lmagan
+const tasdiqqaTg = (u, z) => { try { require('../lib/tg_sorov').yuborFon(u.kod, 'b' + z.id, ''); } catch (e) { console.error('bekor tg:', e.message); } };
 async function bekorBuyruqSkan(args) {
   const [kodSes, id, sana, b64, sahifa] = args;
   const u = await bekorKirish(kodSes);
@@ -405,7 +410,7 @@ async function bekorBuyruqSkan(args) {
   if (z.bSkan) throw new S.Xato('Buyruq skani allaqachon yuklangan: ' + z.bSkan);
   bekorSkanSana(z, sana);
   const r = await HY.yuklaYadro(u, { turi: 'BEKOR_BUYRUQ', sana, b64, sahifa, izoh: z.raqam + ' · Бекор қилиш буйруғи (имзоланган, муҳрланган)' }, bekorSh(z));
-  await holatYoz(z, { bSkan: r.nom, Y: [kat(z.qator, 19, [r.nom])] });
+  if (await holatYoz(z, { bSkan: r.nom, Y: [kat(z.qator, 19, [r.nom])] })) tasdiqqaTg(u, z);
   return { ok: true, id: z.id, nom: r.nom };
 }
 async function bekorXabarnomaSkan(args) {
@@ -420,7 +425,7 @@ async function bekorXabarnomaSkan(args) {
   bekorSkanSana(z, sana);
   const r = await HY.yuklaYadro(u, { turi: 'BEKOR_XABARNOMA', sana, b64, sahifa,
     izoh: (z.xRaqam || z.raqam) + ' · Бекор қилиш хабарномаси (буйруқ ' + z.raqam + ') · ' + (usul === 'pochta' ? 'почта ' + pochtaNo + ' (имзоланган нусха + квитанция)' : 'қўлма-қўл (мижоз имзоси билан)') }, bekorSh(z));
-  await holatYoz(z, { xSkan: r.nom, Y: [kat(z.qator, 20, [usul === 'pochta' ? 'Pochta' : 'Qo\'lma-qo\'l', s(sana).split('-').reverse().join('.'), pochtaNo, r.nom])] });
+  if (await holatYoz(z, { xSkan: r.nom, Y: [kat(z.qator, 20, [usul === 'pochta' ? 'Pochta' : 'Qo\'lma-qo\'l', s(sana).split('-').reverse().join('.'), pochtaNo, r.nom])] })) tasdiqqaTg(u, z);
   return { ok: true, id: z.id, nom: r.nom };
 }
 
@@ -454,7 +459,8 @@ async function bekorTasdiq(args) {
   const [kodSes, id, ha0, izoh0] = args;
   const u = await S.ruxsat(kodSes, 'admin');
   const ha = !!ha0, izoh = s(izoh0).trim();
-  if (!(await tasdiqServerda())) return eskiTizim('bekorTasdiq', u, [id, ha0, izoh0]);
+  const svNatija = r0 => { try { require('../lib/tg_sorov').qarorFon('b' + id, ha, u.fish, izoh, (r0 || {}).natija); } catch (e) { } return r0; };   // direktordagi tugmali Telegram xabari yangilanadi (11.12.2026)
+  if (!(await tasdiqServerda())) return svNatija(await eskiTizim('bekorTasdiq', u, [id, ha0, izoh0]));
   const r = await QY.qulf('bekor', async () => {
     const z = (await bekorJurnalYangi()).find(q => s(q.id) === s(id));
     if (!z) throw new S.Xato('So\'rov topilmadi (ID ' + id + ').');
@@ -475,7 +481,7 @@ async function bekorTasdiq(args) {
     return tasdiqQollash(u, z, izoh, vaqt);
   });
   await kut(tetik.varaqlarYangila(BEKOR_VARAQLAR).catch(e => console.error('ko\'zgu (bekor tasdiq):', e.message)), 20000);
-  return r;
+  return svNatija(r);
 }
 // Tasdiqning yadrosi (06.11.2026 ajratildi — «Xaridor tashabbusi bilan» bekor qilish (api/bekor_xaridor.js) ham shuni ishlatadi):
 // 03 N / 04 C «Bekor qilindi», 01_Dokonlar bo'shatiladi, 06h G/AA/AB/AC. qosh — qo'shimcha kataklar (masalan 03 O bekor sanasi, T izoh)

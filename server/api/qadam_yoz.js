@@ -227,7 +227,8 @@ async function qadamMalumot(args) {
       return Object.assign({ id: y.id }, t);
     });
   } catch (e) { if (e.yozilmadi) return eskiTizim('qadamMalumot', u, args.slice(1)); throw e; }
-  tgFon(u.kod, '📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': Shartnoma tahriri <b>' + x.no + '</b> · ' + qisqaIsm(x.fish) + '\n' + w.f.map(z => z[0] + ': ' + (z[1] ? z[1] + ' → ' : '') + '<b>' + z[2] + '</b>').join('\n') + '\n«' + w.sabab + '»\nJavob — ilovada 📌 Topshiriqlar yoki 👔 Direktor → Tasdiqlar.');
+  require('../lib/tg_sorov').yuborFon(u.kod, 's' + w.id, '📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': Shartnoma tahriri <b>' + x.no + '</b> · ' + qisqaIsm(x.fish) + '\n' + w.f.map(z => z[0] + ': ' + (z[1] ? z[1] + ' → ' : '') + '<b>' + z[2] + '</b>').join('\n') + '\n«' + w.sabab + '»\nJavob — ilovada 📌 Topshiriqlar yoki 👔 Direktor → Tasdiqlar.',
+    { id: w.id, kim: u.fish, tur: 'tahrir', kalit: x.no, sabab: w.sabab, malumot: JSON.stringify({ d: w.dd, f: w.f }), holati: 'Kutilmoqda', mijoz: qisqaIsm(x.fish) });   // 11.12.2026 (direktor): «✅ / ✖» tugmalari bilan (lib/tg_sorov.js)
   await yangila([SOR_V]);
   const m = await Q.qadamMijoz([kodSes, d.no]); m.saqlandi = { ok: true, matn: w.f[0][0] + ' direktorga tasdiqqa yuborildi' }; return m;
 }

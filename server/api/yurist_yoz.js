@@ -162,7 +162,7 @@ async function yuristHolat(args) {
     const i = await ishYangi(id);
     if (Q.YU_FAOL.indexOf(i.holati) < 0) throw new S.Xato('Bu ish holati: ' + i.holati + '.');
     kelTekshir(amal, i.holati, sabab, muddat, bugun);   // 14.11.2026: kelishuvda «qachongacha» sanasi majburiy
-    let natija;
+    let natija, yopish = null;
     if (amal === 'kelishuv') {
       const yangi = i.holati === 'Kelishuv' ? 'Faol' : 'Kelishuv';
       await ishYoz(i, [[15, yangi]]);
@@ -181,6 +181,7 @@ async function yuristHolat(args) {
         await ishYoz(i, [[15, "Yopish so'ralgan"], [31, sabab]]);
         await tarixYoz(i, 'Undirib bo\'lmadi — yopish so\'raldi', u.fish, sabab, '');
         natija = { ok: true, holati: "Yopish so'ralgan" };
+        yopish = { id: i.id, no: i.no, holati: "Yopish so'ralgan", fish: i.fish, dokon: i.dokon, yurist: i.yurist || u.fish, yopishSabab: sabab };
       } else if (amal === 'qayta') {
         // 31.10 direktor qarori: mijoz qaytib keldi, shartnoma QAYTA TUZILADI — yurist ishi shu yerda yopiladi (faqat direktor).
         // Avval bunday chiqish yo'li yo'q edi: «undirib bo'lmadi» deb yopishga to'g'ri kelardi va hisobotda muvaffaqiyatsiz sanalardi.
@@ -192,6 +193,8 @@ async function yuristHolat(args) {
       } else throw new S.Xato('Noma\'lum amal.');
     }
     await yangila();
+    // 11.12.2026 (direktor): yopish so'rovi direktorga Telegram'da «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js) — avval bu haqda xabar bo'lmagan
+    if (yopish) require('../lib/tg_sorov').yuborFon(u.kod, 'z' + yopish.id, '', yopish);
     return natija;
   }));
 }
@@ -353,6 +356,7 @@ async function yuristTasdiq(args) {
     const i = await ishYangi(id);
     const vaqt = hozir('dmyhm'), bugun = V.bugun();
     let tg = null;
+    const svKalit = (i.holati === 'Tasdiq kutilmoqda' ? 'y' : 'z') + i.id;   // direktordagi tugmali Telegram xabari (lib/tg_sorov.js)
     if (i.holati === 'Tasdiq kutilmoqda') {
       if (ha) {
         if (await require('../lib/qaytarish_blok').qaytarilmoqda(i.no)) throw new S.Xato(require('../lib/qaytarish_blok').SABAB(i.no));
@@ -371,6 +375,7 @@ async function yuristTasdiq(args) {
     } else throw new S.Xato('Bu ish tasdiq kutmayapti (holati: ' + i.holati + ').');
     await yangila();
     if (tg && tg[0]) koprik.chaqir('koprikTg', u.kod, tg).catch(e => console.error('yurist tg (ko\'prik):', e.message));
+    require('../lib/tg_sorov').qarorFon(svKalit, !!ha, u.fish, izoh, svKalit.charAt(0) === 'y' ? 'Ish yuristga o\'tdi.' : 'Ish «undirib bo\'lmadi» deb yopildi.');   // xabar yangilanadi, tugmalar o'chadi
     return { ok: true };
   }));
 }

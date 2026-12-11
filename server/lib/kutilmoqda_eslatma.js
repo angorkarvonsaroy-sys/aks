@@ -60,7 +60,7 @@ function matn(G, bugun, X) {
   if (!G.length) { xodimQism(); return M.join('\n'); }
   G.forEach(g => { M.push(g.nom + ': <b>' + g.L.length + '</b> ta' + (g.jami > g.L.length ? ' (jami ' + g.jami + ' ta kutmoqda)' : ''));
     g.L.slice(0, KOP).forEach(z => M.push('   • ' + esc(z.t) + ' — <b>' + z.kun + ' kun</b>')); if (g.L.length > KOP) M.push('   … va yana ' + (g.L.length - KOP) + ' ta'); M.push(''); });
-  M.push('Javob berish: ilovada 🔔 qo\'ng\'iroqcha yoki Ishlar → Tasdiqlar — hammasi bitta ro\'yxatda, eng eskisi tepada.');
+  M.push('Javob berish: shu yerdan — botga /tasdiq yozing, so\'rovlar «✅ / ✖» tugmalari bilan keladi (kirim xatga rezolyutsiya — ilovada). Yoki ilovada 🔔 qo\'ng\'iroqcha / Ishlar → Tasdiqlar — hammasi bitta ro\'yxatda, eng eskisi tepada.');
   if (X.length) { M.push(''); xodimQism(); }
   return M.join('\n');
 }

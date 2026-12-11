@@ -285,7 +285,9 @@ async function monSorovYubor(args) {
       return QY.sorovYoz(SOR_V, R, u.fish, kalit, sabab, s(malumot || ''), tur);
     });
   } catch (e) { if (e.yozilmadi) return eskiTizim('monSorovYubor', u, args.slice(1)); throw e; }
-  QY.tgFon(u.kod, "📨 <b>Direktorga so'rov</b> — " + u.fish + ': ' + MON_SOROV_TUR[tur] + ' <b>' + kalit + '</b>\n«' + sabab + "»\nJavob — ilovada 👔 Direktor → Tasdiqlar.");
+  // 11.12.2026 (direktor): so'rov direktorga «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js); tugma yuborib bo'lmasa — avvalgi matnli xabar
+  require('../lib/tg_sorov').yuborFon(u.kod, 's' + y.id, "📨 <b>Direktorga so'rov</b> — " + u.fish + ': ' + MON_SOROV_TUR[tur] + ' <b>' + kalit + '</b>\n«' + sabab + "»\nJavob — ilovada 👔 Direktor → Tasdiqlar.",
+    { id: y.id, kim: u.fish, tur, kalit, sabab, malumot: s(malumot || ''), holati: 'Kutilmoqda' });
   await yangila([SOR_V]);
   return { ok: true, id: y.id };
 }
@@ -316,6 +318,7 @@ async function javob(u, kodSes, id, ha, izoh0) {   // monSorovJavob ning o'zi (t
     }
   }
   await javobYoz(SOR_V, so.qator, [ha ? 'Tasdiqlandi' : 'Rad etildi', izoh, QY.hozir().dmyHm, u.fish]);
+  require('../lib/tg_sorov').qarorFon('s' + so.id, !!ha, u.fish, izoh, natija);   // direktordagi Telegram xabari: natija yoziladi, tugmalar o'chadi
   const x = (await monXodimlar()).find(z => z.fish === so.kim);
   if (x && x.tg) koprik.chaqir('koprikTgChat', u.kod, [x.tg, (ha ? '✅' : '✖') + " <b>So'rovingiz</b> (" + turNomi(so.tur) + ' ' + so.kalit + '): ' + (ha ? 'tasdiqlandi' : 'rad etildi') + (izoh ? '\n«' + izoh + '»' : '')
     + (ha && so.tur === TQ.TUR ? '\n' + TQ.KUN + ' kun ichida shartnomani saqlang — ruxsat bitta shartnomaga.' : '')])
@@ -359,7 +362,8 @@ async function topMalumotKirit(args) {
         return Object.assign({ id: y.id }, tk);
       });
     } catch (e) { if (e.yozilmadi) return eskiTizim('topMalumotKirit', u, args.slice(1)); throw e; }
-    QY.tgFon(u.kod, '📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': Shartnoma tahriri <b>' + x.no + '</b> · ' + qisqaIsm(x.fish) + '\n' + w.f.map(z => z[0] + ': ' + (z[1] ? z[1] + ' → ' : '') + '<b>' + z[2] + '</b>').join('\n') + '\n«' + w.sabab + '»\nJavob — ilovada 📌 Topshiriqlar yoki 👔 Direktor → Tasdiqlar.');
+    require('../lib/tg_sorov').yuborFon(u.kod, 's' + w.id, '📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': Shartnoma tahriri <b>' + x.no + '</b> · ' + qisqaIsm(x.fish) + '\n' + w.f.map(z => z[0] + ': ' + (z[1] ? z[1] + ' → ' : '') + '<b>' + z[2] + '</b>').join('\n') + '\n«' + w.sabab + '»\nJavob — ilovada 📌 Topshiriqlar yoki 👔 Direktor → Tasdiqlar.',
+      { id: w.id, kim: u.fish, tur: 'tahrir', kalit: x.no, sabab: w.sabab, malumot: JSON.stringify({ d: w.dd, f: w.f }), holati: 'Kutilmoqda', mijoz: qisqaIsm(x.fish) });   // 11.12.2026: tugmalar bilan
     await yangila([SOR_V]);
     return { ok: true, matn: w.f[0][0] + ' direktorga tasdiqqa yuborildi. Tasdiqlansa, mijoz kartasiga o\'zi yoziladi va topshiriq yopiladi.' };
   }

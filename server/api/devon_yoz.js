@@ -464,7 +464,7 @@ async function ijroTopshirYadro(u, d, opt = {}) {
   }
   J.top[u.fish] = yozuv;
   const tid = (J.tid || {})[u.fish];
-  let natija, xabarDir = '', xabarAsosiy = '';
+  let natija, xabarDir = '', xabarAsosiy = '', tekshiruv = false;
   await topQulf(async () => {
     const t = tid ? (await TP.topRowsYangi(topV)).L.find(z => String(z.id) === String(tid)) : null;
     if (x.tur === 'malumot') {
@@ -490,9 +490,10 @@ async function ijroTopshirYadro(u, d, opt = {}) {
         + (jx ? ' — javob xati №' + devonHtml(jx) + (yubM ? ' (' + devonHtml(yubM) + ')' : '') : '') + '.' + (yoq.length ? '\n⚠ Yordamchi hali yuklamagan: ' + yoq.join(', ') : '')
         + '\nTekshirish: ilovada 👔 Direktor → Tasdiqlar.';
       natija = 'Ijro direktorga tekshiruvga yuborildi.';
+      tekshiruv = true;   // 11.12.2026: direktorga «✅ Qabul qilaman / ↩ Qaytarish» tugmalari bilan (lib/tg_sorov.js)
     }
   });
-  return { x, natija, xabarDir, xabarAsosiy };
+  return { x, natija, xabarDir, xabarAsosiy, tekshiruv };
 }
 async function devonIjroTopshir(args) {
   const [kodSes, d0] = args; const d = d0 || {};
@@ -501,7 +502,9 @@ async function devonIjroTopshir(args) {
   const r = await qulfBilan(() => ijroTopshirYadro(u, d)).catch(e => { if (e.yozilmadi) return null; throw e; });
   if (!r) return eskiTizim('devonIjroTopshir', u, [d0]);
   await yangila([DEVON_V, TOP_V]);
-  if (r.xabarDir) await tgDir(u, r.xabarDir);
+  // 11.12.2026 (direktor): tekshiruvga topshirilgan ijro — tugmalar bilan (ijrochi yuklagan fayl ham); tugma yuborib bo'lmasa — avvalgi matnli xabar
+  if (r.tekshiruv) require('../lib/tg_sorov').yuborFon(u.kod, 'd' + r.x.id, r.xabarDir);
+  else if (r.xabarDir) await tgDir(u, r.xabarDir);
   if (r.xabarAsosiy) await tgXodim(u, r.x.ijrochi, r.xabarAsosiy);
   return { ok: true, natija: r.natija };
 }
@@ -577,7 +580,9 @@ async function devonTasdiq(args) {
   await yangila([DEVON_V, TOP_V]);
   await tgXodim(u, x.ijrochi, ha ? '✅ Kirim xat №' + x.tartib + ' (' + devonHtml(x.tashkilot) + '): ijroingiz qabul qilindi — «Ijro etildi».'
     : '↩ Kirim xat №' + x.tartib + ' (' + devonHtml(x.tashkilot) + '): ijro qaytarildi.\n«' + devonHtml(izoh) + '»\nQayta topshiring: 📌 Topshiriqlarim → 📮 Ochish.');
-  return { ok: true, natija: 'Kirim xat №' + x.tartib + (ha ? ' — «Ijro etildi».' : ' ijrochiga qaytarildi.') };
+  const natija = 'Kirim xat №' + x.tartib + (ha ? ' — «Ijro etildi».' : ' ijrochiga qaytarildi.');
+  require('../lib/tg_sorov').qarorFon('d' + x.id, ha, u.fish, izoh, natija);   // direktordagi Telegram xabari: natija yoziladi, tugmalar o'chadi
+  return { ok: true, natija };
 }
 
 // ------------------------------------------------------------------ direktor: devonRezQaytar(kod, id, izoh) — rezolyutsiyani qaytarib olish

@@ -89,8 +89,9 @@ async function taqiqRuxsatSora([kodSes, dokonId0, mid0, sabab0]) {
       return QY.sorovYoz(SOR_V, R, u.fish, dokonId, sabab, JSON.stringify({ mid, fish }), TUR);
     });
   } catch (e) { if (e.yozilmadi) throw new S.Xato('So\'rov yozilmadi (Google jadvaliga ulanib bo\'lmadi) — birozdan keyin qayta urinib ko\'ring.'); throw e; }
-  QY.tgFon(u.kod, '⛔ <b>Taqiqdagi do\'konni sotishga ruxsat so\'ralmoqda</b>\nXodim: <b>' + esc(u.fish) + '</b>\nDo\'kon: <b>' + esc(dokonId) + '</b> (' + esc(s(dr[5])) + ' m²)\nMijoz: <b>' + esc(fish || ('ID ' + mid)) + '</b>\nSabab: «' + esc(sabab)
-    + '»\n\nTasdiqlasangiz — shu xodim shu mijozga ' + KUN + ' kun ichida bitta shartnoma tuza oladi.\nJavob — ilovada: 🔔 qo\'ng\'iroqcha yoki Ishlar → Tasdiqlar.');
+  require('../lib/tg_sorov').yuborFon(u.kod, 's' + y.id, '⛔ <b>Taqiqdagi do\'konni sotishga ruxsat so\'ralmoqda</b>\nXodim: <b>' + esc(u.fish) + '</b>\nDo\'kon: <b>' + esc(dokonId) + '</b> (' + esc(s(dr[5])) + ' m²)\nMijoz: <b>' + esc(fish || ('ID ' + mid)) + '</b>\nSabab: «' + esc(sabab)
+    + '»\n\nTasdiqlasangiz — shu xodim shu mijozga ' + KUN + ' kun ichida bitta shartnoma tuza oladi.\nJavob — ilovada: 🔔 qo\'ng\'iroqcha yoki Ishlar → Tasdiqlar.',
+    { id: y.id, kim: u.fish, tur: TUR, kalit: dokonId, sabab, malumot: JSON.stringify({ mid, fish }), holati: 'Kutilmoqda' });   // 11.12.2026 (direktor): «✅ / ✖» tugmalari bilan (lib/tg_sorov.js)
   await kut(tetik.varaqlarYangila([SOR_V]).catch(e => console.error('ko\'zgu (taqiq):', e.message)), 15000);
   return { ok: true, id: y.id };
 }

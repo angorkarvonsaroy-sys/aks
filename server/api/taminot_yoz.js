@@ -135,7 +135,9 @@ async function taminotKiritish(args) {
   });
   if (yoq) return eskiTizim('taminotKiritish', u, [d0]);   // robotda yozish huquqi yo'q — hech narsa yozilmagan
   const jami = rows.reduce((a, r) => a + r[4], 0);
-  tgDirektor(u.kod, "📦 <b>Ta'minot</b> — " + u.fish + ': ' + w.partiya + ' (' + taminotchi + '), ' + rows.length + ' pozitsiya, <b>' + tamPul(jami) + "</b> so'm.\nTasdiqlash — ilovada 👔 Direktor → Tasdiqlar.");
+  // 11.12.2026 (direktor): partiya direktorga «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js); tugma yuborib bo'lmasa — avvalgi matnli xabar
+  require('../lib/tg_sorov').yuborFon(u.kod, 't' + w.partiya, "📦 <b>Ta'minot</b> — " + u.fish + ': ' + w.partiya + ' (' + taminotchi + '), ' + rows.length + ' pozitsiya, <b>' + tamPul(jami) + "</b> so'm.\nTasdiqlash — ilovada 👔 Direktor → Tasdiqlar.",
+    { partiya: w.partiya, taminotchi, soni: rows.length, jami, nomlar: rows.map(r => ({ nom: r[0], summa: r[4] })), holati: 'Kutilmoqda', kim: u.fish });
   await kut(tetik.varaqlarYangila([TAM_V]).catch(e => console.error('ko\'zgu (ta\'minot):', e.message)), 15000);
   return { ok: true, partiya: w.partiya, soni: rows.length, jami, taminotchi };
 }
@@ -160,7 +162,10 @@ async function taminotTasdiq(args) {
   const { R, IDS } = w;
   const jami = R.reduce((a, x) => a + x.summa, 0);
   const nomlar = IDS ? ' [' + R.map(x => x.nom).join(', ') + ']' : '';
-  tgDirektor(u.kod, '📦 ' + partiya + nomlar + ' (' + R[0].taminotchi + ', ' + tamPul(jami) + " so'm) — " + (ha ? '✅ tasdiqlandi, qarzga qo\'shildi.' : '✖ rad etildi: «' + izoh + '».'));
+  const natijaTg = '📦 ' + partiya + nomlar + ' (' + R[0].taminotchi + ', ' + tamPul(jami) + " so'm) — " + (ha ? '✅ tasdiqlandi, qarzga qo\'shildi.' : '✖ rad etildi: «' + izoh + '».');
+  // 11.12.2026: partiya to'liq hal bo'lsa va direktorda tugmali xabar bo'lsa — o'sha xabar yangilanadi (tugmalar o'chadi); bo'lmasa — avvalgidek alohida xabar
+  if (IDS) tgDirektor(u.kod, natijaTg);
+  else require('../lib/tg_sorov').qaror('t' + partiya, !!ha, u.fish, izoh, R.length + ' ta mahsulot, ' + tamPul(jami) + " so'm — qarzga qo'shildi").then(ok => { if (!ok) tgDirektor(u.kod, natijaTg); });
   await kut(tetik.varaqlarYangila([TAM_V]).catch(e => console.error('ko\'zgu (ta\'minot):', e.message)), 15000);
   return { ok: true, partiya, ha, jami, soni: R.length, natija: R.length + ' ta mahsulot, ' + tamPul(jami) + " so'm." };
 }

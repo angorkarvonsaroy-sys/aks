@@ -66,7 +66,7 @@ async function yuristgaSorov(args) {
   const bugun = V.bugun();
   const sabab = s(sabab0 || '').replace(/\s+/g, ' ').trim();
   if (sabab.length < 15) throw new S.Xato('Nega undirib bo\'lmaganini yozing (kamida 15 belgi).');
-  let yoq = false;
+  let yoq = false, yangi = null;
   const r = await QY.qulf('yurist', async () => {
     const x = (await U.undShartnomalar()).find(z => z.no === s(no));
     if (!x || (!u.admin && x.undiruvchi !== u.fish)) throw new S.Xato('Bu shartnoma sizning portfelingizda emas.');
@@ -79,10 +79,13 @@ async function yuristgaSorov(args) {
     try { i = await yuYangi(YU_V, x, 'Tasdiq kutilmoqda', 'U4', u.fish, sabab); }
     catch (e) { if (e instanceof G.RuxsatYoq) { yoq = true; return null; } throw e; }
     await tarixYoz(TAR_V, i, 'Undiruvchi yuristga o\'tkazishni so\'radi', u.fish, sabab, '');
+    yangi = { id: i.id, no: i.no, holati: 'Tasdiq kutilmoqda', fish: x.fish, dokon: x.dokon, undiruvchi: u.fish, sorovSabab: sabab, sorovVaqt: hozir().dmyHms };
     return { ok: true };
   });
   if (yoq) return eskiTizim('yuristgaSorov', u, args.slice(1));
   await kut(tetik.varaqlarYangila([YU_V, TAR_V]).catch(e => console.error('ko\'zgu (yurist so\'rov):', e.message)), 15000);
+  // 11.12.2026 (direktor): so'rov direktorga Telegram'da «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js) — avval bu so'rov haqida xabar umuman bo'lmagan
+  if (yangi) require('../lib/tg_sorov').yuborFon(u.kod, 'y' + yangi.id, '', yangi);
   return r;
 }
 

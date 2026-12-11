@@ -143,7 +143,9 @@ async function ijaraImzosizSorov(args) {
     return Object.assign(w, { x });
   }).catch(e => { if (e.yozilmadi) return null; throw e; });
   if (!r) return eskiTizim('ijaraImzosizSorov', u, [no, sabab]);
-  tgFon(u.kod, 'koprikTgYubor', ['📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': imzolanmagan ijarani bekor qilish <b>' + no + '</b> (' + r.x.fish + ', ' + r.x.dokon + ')\n«' + sabab + '»\nJavob — ilovada 👔 Direktor → Tasdiqlar.']);
+  // 11.12.2026 (direktor): so'rov direktorga «✅ / ✖» tugmalari bilan boradi (lib/tg_sorov.js); tugma yuborib bo'lmasa — avvalgi matnli xabar
+  require('../lib/tg_sorov').yuborFon(u.kod, 'i' + r.id, '📨 <b>Direktorga so\'rov</b> — ' + u.fish + ': imzolanmagan ijarani bekor qilish <b>' + no + '</b> (' + r.x.fish + ', ' + r.x.dokon + ')\n«' + sabab + '»\nJavob — ilovada 👔 Direktor → Tasdiqlar.',
+    { id: r.id, no, fish: r.x.fish, dokon: r.x.dokon, kim: u.fish, sabab, holati: 'Kutilmoqda' });
   await yangila([IMZ_VARAQ]);
   return { ok: true, id: r.id, no };
 }
@@ -173,6 +175,7 @@ async function ijaraImzosizJavob(args) {
   }).catch(e => { if (e.yozilmadi) return null; throw e; });
   if (!r) return eskiTizim('ijaraImzosizJavob', u, [id, ha0, izoh0]);
   await imzXodimTg(u.kod, r.sr, ha, izoh);
+  require('../lib/tg_sorov').qarorFon('i' + r.sr.id, ha, u.fish, izoh, r.natija);   // direktordagi Telegram xabari: natija yoziladi, tugmalar o'chadi
   await yangila(ha ? [IMZ_VARAQ, S4_V, JUR_V] : [IMZ_VARAQ]);
   return { ok: true, natija: r.natija };
 }
@@ -194,7 +197,7 @@ async function ijaraImzosizBekor(args) {
     return { x, ogoh, sr };
   }).catch(e => { if (e.yozilmadi) return null; throw e; });
   if (!r) return eskiTizim('ijaraImzosizBekor', u, [no, sabab]);
-  if (r.sr) await imzXodimTg(u.kod, r.sr, true, '');
+  if (r.sr) { await imzXodimTg(u.kod, r.sr, true, ''); require('../lib/tg_sorov').qarorFon('i' + r.sr.id, true, u.fish, '', 'Direktor o\'zi bekor qildi.'); }
   await yangila([S4_V, JUR_V].concat(r.sr ? [IMZ_VARAQ] : []));
   return { ok: true, no, dokon: r.x.dokon, fish: r.x.fish, ogoh: r.ogoh };
 }

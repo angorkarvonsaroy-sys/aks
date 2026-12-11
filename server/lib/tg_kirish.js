@@ -175,6 +175,14 @@ async function xabar(ctx, m) {
     for (const x of L) { try { await QT.yubor(u.kod, x.id, QT.xabarMatn(x)); } catch (e) { console.error('/qt:', e.message); } }
     return { tur: '/qt', kim: u.fish, natija: L.length + ' ta loyiha yuborildi' };
   }
+  // 11.12.2026 (direktor): /tasdiq — javob kutayotgan so'rovlarni (ijara bekor, xat bekor, tahrir, ta'minot, yurist, shartnoma bekor, kirim xat ijrosi)
+  // tugmalari bilan shu chatga qayta yuboradi (lib/tg_sorov.js) — avval tugmasiz kelgan so'rovlarga ham botdan javob berish uchun
+  if (/^\/tasdiq(@\w+)?\s*$/i.test(matn)) {
+    const u = await TT.tgXodim(from);
+    if (!u || !u.admin) { await yubor(ctx, chat, '❌ Bu buyruq faqat direktor uchun.'); return { tur: '/tasdiq', natija: 'ruxsat yo\'q' }; }
+    try { return await require('./tg_sorov').buyruq(ctx, chat, u, { javobla, klavQoy, yubor }); }
+    catch (e) { await yubor(ctx, chat, '⚠ ' + TT.esc(e.message)).catch(() => {}); return { tur: '/tasdiq', kim: u.fish, natija: '⚠ ' + e.message }; }
+  }
   // 09.12.2026 (direktor): /hisobot — hozirgi hisobotni ko'rish · /pauza — guruhga avtomatik yubormaslik · /avto — qayta yoqish (lib/tg_hisobot.js)
   {
     const hm = matn.match(/^\/(hisobot|pauza|avto)(@\w+)?\s*$/i);
@@ -225,6 +233,7 @@ async function radMatn(ctx, m, chat, matn) {
   if (o && o.yq) return require('./tg_yurist').radMatn(ctx, m, chat, matn, o, { javobla, klavQoy, yubor });   // ⚖ ish qabul qilishdagi kamchilik
   if (o && o.kb) return require('./tg_kb').radMatn(ctx, m, chat, matn, o.kb, { javobla, klavQoy, yubor });   // 🤝 kelishuv bilan bekor qilishni rad etish sababi
   if (o && o.qt) return require('./tg_qt').radMatn(ctx, m, chat, matn, o.qt, { javobla, klavQoy, yubor });   // 🔁 qayta tuzishni qaytarish sababi
+  if (o && o.sv) return require('./tg_sorov').radMatn(ctx, m, chat, matn, o.sv, { javobla, klavQoy, yubor });   // 📨 direktorga so'rovni rad etish sababi
   let kim = '';
   try {
     const u = await TT.tgXodim(m.from && m.from.id); if (!u) throw new Error('Siz AKS TIZIM xodimlari ro\'yxatida yo\'qsiz.'); kim = u.fish;
@@ -415,6 +424,7 @@ async function tugma(ctx, cb) {
   if (d[0] === 'yq') return require('./tg_yurist').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // ⚖ ishni botdan qabul qilish
   if (d[0] === 'kb') return require('./tg_kb').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 🤝 ijara kelishuv bilan bekor — skan ostidagi tugmalar
   if (d[0] === 'qt') return require('./tg_qt').tugma(ctx, cb, d, { javobla, klavQoy, yubor });
+  if (d[0] === 'sv') return require('./tg_sorov').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 📨 direktorga so'rovlar — tugma bilan javob (11.12.2026)
   if (d[0] === 'hs') return require('./tg_hisobot').tugma(ctx, cb, d, { javobla, klavQoy, yubor });   // 📊 kechki hisobotni guruhga yuborish tasdig'i (09.12.2026)   // 🔁 shartnomani qayta tuzishni botdan tasdiqlash (08.12.2026)
   if (d[0] !== 'ts') return { tur: 'tugma', nima: s(cb.data), natija: 'noma\'lum — e\'tiborsiz' };
   const amal = d[1], k = d[2], chat = cb.message && cb.message.chat ? s(cb.message.chat.id) : '', msg = cb.message ? cb.message.message_id : 0;
