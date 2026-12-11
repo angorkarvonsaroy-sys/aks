@@ -10,6 +10,7 @@ const U = require('./undiruv_yordam');
 const EK = require('./eslatma_kun');   // 12.11.2026: eslatma kalendari (3 kun oldin, 2 kun oldin, o'sha kuni; yakshanba → dushanba)
 const SZ = require('./sozlama');
 const X = require('./xat_yordam');
+const QI = require('./qadam_ixcham');   // 11.12.2026: ixcham undiruv bo'limi (bayroq o'chiq bo'lsa hech narsa o'zgarmaydi)
 
 const UND_ALOQA = ['Телефон', 'Ташриф (манзилига бориб)', 'Офисда суҳбат'];
 const UND_JIM_KUN = 30, UND_JAVOBSIZ_KUN = 3;
@@ -215,9 +216,13 @@ function undNazorat(x, bugun) {
   const bA = x.bugunAloqa || [], aloqa = bA.length > 0, sms = !!x.bugunSmsBor, vaqt = aloqa ? bA[0].vaqt : '';
   if (x.davoOtgan && M) return (x.yuSorov || x.talabnoma || x.oxirgiXat) ? { tur: 'yurist', kerak: '', qilindi: aloqa, aloqa, sms, vaqt } : null;
   const e = x.esl;
+  // IXCHAM (lib/qadam_ixcham.js): eslatma — 3 va 2 kun oldin faqat SMS, o'sha kuni faqat qo'ng'iroq
+  if (e && x.ixcham) { const usul = QI.eslUsul(e.kun); return { tur: e.manba, kerak: e.manba + e.kun, esl: e, kochdi: !!e.kochdi, qilindi: usul === 'sms' ? sms : aloqa, aloqa, sms, vaqt, usul }; }
   if (e) return { tur: e.manba, kerak: e.manba + e.kun, esl: e, kochdi: !!e.kochdi, qilindi: aloqa && sms, aloqa, sms, vaqt };
   const v = x.vada;
   if (v && v.natija === 'Вадада' && v.sana >= bugun && (M || Q)) return { tur: 'vada', kerak: '', qilindi: aloqa, aloqa, sms, vaqt };
+  // IXCHAM: xat olgan mijozga qo'ng'iroq — oxirgi aloqadan NAZ_ORALIQ_KUN kun o'tgandagina majburiy (bugun aloqa bo'lgan bo'lsa — bajarilgan)
+  if (x.oxirgiXat && (M || (Q && x.oxirgiXat.qm)) && x.ixcham && !aloqa && Number(x.aloqaKun) < QI.NAZ_ORALIQ_KUN) return { tur: 'xat', kerak: '', qilindi: false, aloqa, sms, vaqt, keyingi: QI.NAZ_ORALIQ_KUN - Number(x.aloqaKun) };
   if (x.oxirgiXat && (M || (Q && x.oxirgiXat.qm))) return { tur: 'xat', kerak: 'qongiroq', qilindi: aloqa, aloqa, sms, vaqt };
   return null;
 }
@@ -291,6 +296,7 @@ async function undPortfel(filtr, kod) {
   Object.keys(JD).forEach(no => JD[no].sort((a, b) => a.sana < b.sana ? -1 : a.sana > b.sana ? 1 : a.kum - b.kum));
   const BOT = new Set(); if (MB && MB.chats) Object.keys(MB.chats).forEach(c => { const z = MB.chats[c]; if (!z.toxta) (z.mids || []).forEach(m => BOT.add(s(m))); });
   const kecha = qosh(bugun, -1), dushanba = EK.hafta(bugun) === 1;
+  const IX = await QI.yoniq();   // IXCHAM undiruv bo'limi (lib/qadam_ixcham.js) — o'chiq bo'lsa hech narsa o'zgarmaydi
   const Z = await X.xatZanjirBelgila(XSL, XJ, bugun, kod);   // Xat.gs v25.7: yopilgan zanjirlar belgilanadi, keyin o'qiladi
   UJ.forEach(j => { j.vadaNatija = vadaNatija(j, T, bugun); });
   const H = HJ.filter(h => h.holati === 'Faol');
@@ -340,6 +346,7 @@ async function undPortfel(filtr, kod) {
     x.bosqichBosh = ox ? ox.yet : qosh(bugun, -30);
     x.bugunAloqa = my.filter(j => j.sana === bugun && UND_ALOQA.indexOf(j.chora) >= 0).map(j => ({ chora: j.chora, natija: j.natija, vaqt: j.vaqt }));
     x.bugunSms = my.some(j => j.sana === bugun && j.chora === 'СМС/Телеграм');
+    if (IX) { x.ixcham = true; const oa = my.filter(j => j.sana < bugun && UND_ALOQA.indexOf(j.chora) >= 0).map(j => j.sana).sort().pop(); x.aloqaKun = oa ? kun(oa, bugun) : 9999; }
     x.smsHol = smsHolat(my, bugun);   // 12.11.2026: SMS tartibi (kuniga 1, oraliq 3 kun)
     x.bugunSmsBor = my.some(j => j.sana === bugun && j.chora === 'СМС/Телеграм' && !/^Telegramda yuborildi/.test(s(j.mazmun)));   // eslatma: SMS urinishi (ketmadi ham)
     x.botda = BOT.has(s(x.mid));

@@ -149,19 +149,22 @@ async function ijroKechki(kod, opt = {}) {
     L06.push({ ID: r.id || '', Sana: bugun, Xodim: f, Tur: o2.tur, Nomi: r.nomi, Shartnoma: r.no, Tafsilot: r.tafsilot, Holati: 'Hisobda', Tushuntirish: '', Kalit: o2.kalit });
   };
   const yangi = {};
+  const QI = require('./qadam_ixcham');   // IXCHAM (11.12.2026): o'ziga bog'liq bo'lmagan ish uchun minus yo'q — bayroq o'chiq bo'lsa avvalgidek
   for (const x of UU) { const h = H[x.fish]; if (!h) continue; const f = x.fish; const Lx = yangi[f] = [];
+    const ix = !!h.ixcham, begona = no => ix && h.otkaz.concat(h.kech || []).some(o => s(o.no) === s(no) && QI.begonaSabab(o.sabab));
+    const otkazH = ix ? h.otkaz.filter(o => !QI.begonaSabab(o.sabab)) : h.otkaz;
     const k = q.ijroKun(h, f, bugun, Xj, T, S, opt.quruq ? hozir : null, yangiX); const foiz = q.ijroFoiz(k, 0);
     kunQator(f, k, foiz);
     if (k.rB < k.rT) await yoz(f, { tur: 'reja', kalit: 'reja|' + bugun + '|' + f, tafsilot: 'Bajarildi ' + k.rB + ' / ' + k.rT + ' mijoz' + (h.otkaz.length ? ' · o\'tkazilgan: ' + h.otkaz.length : '') }, Lx);
     if (h.nazorat && h.nazorat.qilinmadi) await yoz(f, { tur: 'nazorat', kalit: 'nazorat|' + bugun + '|' + f, tafsilot: h.nazorat.qilinmadi + ' ta mijozga qo\'ng\'iroq/SMS qilinmadi: ' + h.nazorat.qilinmaganlar.slice(0, 8).map(z => z.no + (/^(vada|grafik|birga)\d$/.test(z.kerak) ? ' (' + (z.kerak[0] === 'v' ? 'va\'da' : z.kerak[0] === 'b' ? 'va\'da+grafik' : 'to\'lov') + ' ' + (z.kerak.slice(-1) === '0' ? 'kuni' : z.kerak.slice(-1) + ' kundan keyin') + (z.yoq ? ', yo\'q: ' + z.yoq : '') + ')' : '')).join(', ') }, Lx);
-    if (h.otkaz.length > QD_OTKAZ_CHEGARA) await yoz(f, { tur: 'otkaz', kalit: 'otkaz|' + bugun + '|' + f, tafsilot: h.otkaz.length + ' ta mijoz o\'tkazildi: ' + h.otkaz.slice(0, 6).map(o => o.no + ' «' + o.sabab + '»').join('; ') }, Lx);
+    if (otkazH.length > QD_OTKAZ_CHEGARA) await yoz(f, { tur: 'otkaz', kalit: 'otkaz|' + bugun + '|' + f, tafsilot: otkazH.length + ' ta mijoz o\'tkazildi: ' + otkazH.slice(0, 6).map(o => o.no + ' «' + o.sabab + '»').join('; ') }, Lx);
     for (const h2 of Xj.filter(z => z.holati === 'Tayyorlandi' && S[z.no] && xodimTeng(S[z.no].undiruvchi, f) && X.xatIso(z.sana) <= bugun && X.xatIso(z.sana) >= IJRO_BOSH)) {
       const rad = /^Rad\|(\d{2})\.(\d{2})\.(\d{4})/.exec(s(h2.tek));   // isbotni yurist qaytargan — hisob qaytarilgan kundan
       const bosh = rad ? rad[3] + '-' + rad[2] + '-' + rad[1] : X.xatIso(h2.sana);
       const fio = (S[h2.no] || {}).fish || '';
       if (yangiX) {   // 23.10 qoidasi: muhlat — keyingi ish kuni; o'tsa 1 ball (bir marta), 3 ish kunidan beri — 3 ball
         const ik = q.xatIshKun(bosh, bugun), muh = q.xatMuhlat(bosh);
-        if (ik >= 1 && ik < 3 && !rad) await yoz(f, { tur: 'xat', nomi: 'Xat muhlatida (1 ish kuni) yetkazilmadi', kalit: 'xat|' + h2.raqam, no: h2.no, fish: fio, tafsilot: h2.raqam + ' — ' + q.qdXatNom(h2) + ' ' + dmy(bosh) + ' da chiqarilgan, muhlati (' + dmy(muh) + ') o\'tdi — yetkazilmadi' }, Lx);
+        if (ik >= 1 && ik < 3 && !rad && !begona(h2.no)) await yoz(f, { tur: 'xat', nomi: 'Xat muhlatida (1 ish kuni) yetkazilmadi', kalit: 'xat|' + h2.raqam, no: h2.no, fish: fio, tafsilot: h2.raqam + ' — ' + q.qdXatNom(h2) + ' ' + dmy(bosh) + ' da chiqarilgan, muhlati (' + dmy(muh) + ') o\'tdi — yetkazilmadi' }, Lx);
         if (ik >= 3) await yoz(f, { tur: 'xat3', nomi: 'Xat 3 ish kunidan beri yetkazilmadi', kalit: 'xat3|' + h2.raqam, no: h2.no, fish: fio, tafsilot: h2.raqam + ' — ' + q.qdXatNom(h2) + ' ' + ik + ' ish kunidan beri yetkazilmagan (muhlat ' + dmy(muh) + ')' }, Lx);
         continue;
       }
@@ -172,7 +175,7 @@ async function ijroKechki(kod, opt = {}) {
     // 23.10 23:40 DIREKTOR QARORI: «Ogohlantirish xatini yetkazing» (kalit xat|…) topshirig'i eslatma bo'lib qoladi, muddati o'tsa BALL YOZILMAYDI —
     // xat uchun ball faqat xat qoidasidan (xat / xat3), bitta xatga ikki marta jazo bo'lmasin. Yangi xat qoidasi bilan birga (yangiX).
     for (const t of T.filter(t => xodimTeng(t.kimga, f) && t.holati === 'Jarayonda' && TS.topIso(t.muddat) && TS.topIso(t.muddat) < hozir && TS.topIso(t.muddat) >= IJRO_BOSH && !(yangiX && /^xat\|/.test(s(t.kalit))))) {
-      const olib = /^olib\|/.test(s(t.kalit));   // olib kelish topshirig'i — har kun
+      const olib = !ix && /^olib\|/.test(s(t.kalit));   // olib kelish topshirig'i — har kun (IXCHAM: mijoz kelishiga bog'liq — bir marta, har kun emas)
       await yoz(f, { tur: 'top', kalit: 'top|' + t.id + (olib ? '|' + bugun : ''), no: t.no, tafsilot: '«' + t.sarlavha + '» — muddat ' + t.muddat + (olib ? ' · hali bajarilmagan (har kun hisoblanadi)' : '') }, Lx);
     }
   }

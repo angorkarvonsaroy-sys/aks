@@ -244,7 +244,7 @@ async function direktorgaKunlik(kod, opt = {}) {
       for (const w of z.eski) { if (w.qator) { M.push('      ' + w.bosh + ' — ' + w.son + ' ta:'); w.qator.forEach(q2 => M.push('      • ' + q2)); } else M.push('      ' + w.bosh + ': ' + w.matn); } }
     M.push('');
   }
-  M.push('Har xodimga o\'z ro\'yxati soat 17:00 da yuborildi — bajarilmagani, nega muhimligi va pog\'onasi bilan.');
+  M.push('Har xodimga o\'z ro\'yxati soat 17:05 da yuborildi — bajarilmagani, nega muhimligi va pog\'onasi bilan.');
   const t = M.join('\n').replace(/\n+$/, '');
   const Y = yuboruvchi(kod, opt, 'ijroDirektor');
   const b = await Y.direktor(t);

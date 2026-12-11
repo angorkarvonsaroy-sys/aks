@@ -4,6 +4,7 @@
 // Koprik eski bo'lsa — Redis'dagi kunlik ro'yxat (faqat server ichida).
 'use strict';
 const BQ = require('../lib/bayroq');   // yozuv/vaqt bayroqlari — standart holat kodda (02.11.2026)
+const QI = require('../lib/qadam_ixcham');   // ixcham undiruv bo'limi (11.12.2026): bayroq o'chiq bo'lsa hech narsa o'zgarmaydi
 const SD = require('../lib/qadam_sodda');   // sodda kunlik reja (11.12.2026): 6 ta mijoz, bitta ish yozilsa sanaladi
 const S = require('./sessiya');
 const V = require('../lib/varaq');
@@ -252,8 +253,12 @@ function qdMijoz(x, fish, act0, top0, bekorOchiq, o, Jn, KT, bugun) {
   const faol = act.length > 0;
   // SODDA reja: undiruvchining O'ZI bugun shu mijoz bo'yicha kamida bitta ish yozgan bo'lsa — mijoz bugun bajarilgan sanaladi; qolgan qadamlar «keyinroq»
   const sodda = !!(o && o.sodda), ozi = act.some(a => a.kim && qdTeng(a.kim, fish) && a.tur !== 'xatbekor');
-  let keyinN = 0; if (sodda) qadam.forEach(z => { const g = SD.keyinGuruh(z); if (g) { z.keyin = g; keyinN++; } });
-  const M = Number(x.muddati) > 100000, xatKech = (x.xatKechikdi > 0 || (x.xatEskirgan && x.xatEskirgan.length)) ? 1 : 0;
+  const M = Number(x.muddati) > 100000;
+  // IXCHAM: da'vo muddati mijozida qizil skan «keyinroq»qa tushmaydi; va'dasi buzilgan / da'vo muddati mijozi bitta ish bilan sanalmaydi (lib/qadam_ixcham.js)
+  const ixcham = sodda && !!(o && o.ixcham), davoIx = ixcham && M && !!(x.davoOtgan || x.davoShosh);
+  let keyinN = 0; if (sodda) qadam.forEach(z => { const g = SD.keyinGuruh(z); if (g && !(davoIx && z.d === 'q' && z.tur === 'skan')) { z.keyin = g; keyinN++; } });
+  const ogir = ixcham ? QI.ogir(qadam, act.filter(a => a.kim && qdTeng(a.kim, fish)), davoIx, x.yuRad) : '';
+  const xatKech = (x.xatKechikdi > 0 || (x.xatEskirgan && x.xatEskirgan.length)) ? 1 : 0;
   const topQ = qadam.find(z => z.topId && z.holat === 'kutadi'), xavf = (x.xavf || []).slice();
   const nom = topQ ? (kutTug ? '⏸️ Bugun tayyor — ' : '📌 ') + (topQ.tur === 'olib' ? 'Direktor huzuriga olib kelish' : topQ.tur === 'talab' ? 'Talabnoma topshirig\'i' : topQ.tur === 'hj' ? 'Hujjat topshirig\'i' : 'Skan topshirig\'i')
     : x.davoOtgan && M ? '⚖ Da\'vo muddati o\'tgan — yuristga' : x.davoShosh && M ? '⏳ Da\'vo muddati yaqin (' + x.davoQolgan + ' kun)' : xatKech ? '✉ Xat yetkazilmagan' : xavf.length && M ? '🔥 Undirish imkoni kam' : QD_GURUH[gi][1];
@@ -267,18 +272,18 @@ function qdMijoz(x, fish, act0, top0, bekorOchiq, o, Jn, KT, bugun) {
       avto: /^(davo|vada|tolov|xat|skan|bekor|bufer|talab|hj|skanq|skanu|skanz)$/.test(t.qoida) || (t.qoida === 'yutop' && qdYuHj(t)), qolda: /^(qayta|devon)\|/.test(t.kalit), isbotMaj: t.isbotMaj || '', tasdiqchi: TS.topTasdiqchi(t) })),
     bugun: act.slice().sort((a, b) => a.srt < b.srt ? -1 : 1).map(a => ({ vaqt: a.vaqt, ik: a.ik, matn: a.matn })),
     kutishda: kutish, kutishTugadi: kutTug,
-    qoldi, kutish: kutishN, savat: qoldi === 0 && kutishN > 0, faol, boshlangan: !sodda && faol && qoldi > 0 ? 1 : 0, tugadi: sodda ? ozi : (faol && qoldi === 0 && kutishN === 0),
-    keyin: keyinN, keyinQoldi: sodda && ozi ? qoldi + kutishN : 0, yopildi: yop ? { holat: yop.holat, sabab: yop.sabab } : null };
+    qoldi, kutish: kutishN, savat: qoldi === 0 && kutishN > 0, faol, boshlangan: !sodda && faol && qoldi > 0 ? 1 : 0, tugadi: sodda ? (ozi && !ogir) : (faol && qoldi === 0 && kutishN === 0),
+    ogir, qaytaTuz: !!(davoIx && x.yuRad && !x.yuSorov), keyin: keyinN, keyinQoldi: sodda && ozi && !ogir ? qoldi + kutishN : 0, yopildi: yop ? { holat: yop.holat, sabab: yop.sabab } : null };
 }
 
 // ------------------------------------------------------------------ HISOB (qdHisob_)
 async function qdHisob(kod, fishlar, bugun, XD) {
   XD = XD || await qdXodimlar();
-  const sodda = await SD.yoniq(), maqsad = sodda ? SD.MAQSAD : QD_MAQSAD;
+  const sodda = await SD.yoniq(), maqsad = sodda ? SD.MAQSAD : QD_MAQSAD, ixcham = sodda && await QI.yoniq();
   const dmy = bugun.split('-').reverse().join('.');
   const F = {}; fishlar.forEach(f => { const x = XD.find(z => qdTeng(z.fish, f)); const h = x ? x.huquq : [];
     const bor = k => h.indexOf('admin') >= 0 || h.indexOf(k) >= 0;
-    F[f] = { hamma: [], navbat: [], savat: [], bajarildi: [], qoshimcha: [], otkaz: [], kech: [], kutilmoqda: [], kutishBugun: [], huquq: { xat: bor('xat'), hujjat: bor('hujjat') }, L: [], sodda, maqsad }; });
+    F[f] = { hamma: [], navbat: [], savat: [], bajarildi: [], qoshimcha: [], otkaz: [], kech: [], kutilmoqda: [], kutishBugun: [], huquq: { xat: bor('xat'), hujjat: bor('hujjat') }, L: [], sodda, ixcham, maqsad }; });
   const egasi = fish => fishlar.find(f => qdTeng(f, fish));
   const Pf = await P.undPortfel(x => !!x.undiruvchi && !!egasi(x.undiruvchi), kod);
   const XJ = await J.xatJurnal();
@@ -304,7 +309,7 @@ async function qdHisob(kod, fishlar, bugun, XD) {
     const NZ = o.L.map(x => ({ x, n: P.undNazorat(x, bugun) })).filter(z => z.n);
     const nzK = NZ.filter(z => z.n.kerak);
     o.nazorat = { jami: NZ.length, kerak: nzK.length, qilinmadi: nzK.filter(z => !z.n.qilindi).length, eslatma: nzK.filter(z => /^(vada|grafik|birga)\d$/.test(z.n.kerak)).length,
-      qilinmaganlar: nzK.filter(z => !z.n.qilindi).map(z => ({ no: z.x.no, fish: z.x.fish, kerak: z.n.kerak, yoq: (z.n.kerak === 'qongiroq' || z.n.aloqa ? '' : 'qo\'ng\'iroq') + (/^(vada|grafik|birga)/.test(z.n.kerak) && !z.n.sms ? (z.n.aloqa ? '' : ' + ') + 'SMS' : '') })) };
+      qilinmaganlar: nzK.filter(z => !z.n.qilindi).map(z => ({ no: z.x.no, fish: z.x.fish, kerak: z.n.kerak, yoq: z.n.usul ? (z.n.usul === 'sms' ? 'SMS' : 'qo\'ng\'iroq') : (z.n.kerak === 'qongiroq' || z.n.aloqa ? '' : 'qo\'ng\'iroq') + (/^(vada|grafik|birga)/.test(z.n.kerak) && !z.n.sms ? (z.n.aloqa ? '' : ' + ') + 'SMS' : '') })) };
     const navbat = o.hamma.filter(m => !m.tugadi && !m.yopildi && m.qoldi > 0);
     const snap = await qdSnap(kod, f, bugun, navbat.map(m => m.no), o.hamma.filter(m => m.tugadi).map(m => m.no));
     o.hamma.forEach(m => { m.navbatda = !!snap[m.no]; });
@@ -325,7 +330,7 @@ async function qdHisob(kod, fishlar, bugun, XD) {
     // SODDA reja: «keyinroq» — qog'oz ishlari guruhlar bo'yicha (kunlik hisobga kirmaydi)
     o.keyin = { skan: 0, hujjat: 0, malumot: 0, isbot: 0, jami: 0 };
     if (sodda) o.hamma.forEach(m => { if (m.yopildi) return; m.qadam.forEach(z => { if (z.keyin) { o.keyin[z.keyin]++; o.keyin.jami++; } }); });
-    o.son = { maqsad, sodda, keyin: o.keyin.jami, reja: Math.min(maqsad, o.hamma.filter(m => m.navbatda).length), bajarildi: o.bajarildi.length, qoshimcha: o.qoshimcha.length, navbat: o.navbat.length,
+    o.son = { maqsad, sodda, ixcham, keyin: o.keyin.jami, reja: Math.min(maqsad, o.hamma.filter(m => m.navbatda).length), bajarildi: o.bajarildi.length, qoshimcha: o.qoshimcha.length, navbat: o.navbat.length,
       otkazildi: o.otkaz.filter(r => !tugNo[r.no]).length, otkazJami: o.otkaz.length, kech: o.kech.length, aloqa, vada, xat, savat: o.savat.length,
       davoOtgan: B.filter(x => x.davoOtgan && Number(x.muddati) > 100000).length,
       portfel: B.length, qizil: B.filter(x => (x.buyruq || []).some(b => b.d === 'q')).length, buzilgan: B.filter(x => x.buzilgan && Number(x.muddati) > 100000).length,
@@ -482,7 +487,7 @@ async function qadamBoshlang([kodSes]) {
   let ijro = null; try { ijro = await ijroQisqa(u.fish, H, bugun); } catch (e) { console.error('ijroQisqa:', e.message); }
   return { ok: true, fish: u.fish, ism: (String(u.fish).trim().split(/\s+/)[1] || u.fish), bugun,
     sana: QD_KUN[hk].charAt(0).toUpperCase() + QD_KUN[hk].slice(1) + ', ' + d.getUTCDate() + '-' + QD_OY[d.getUTCMonth()],
-    maqsad: H.maqsad || QD_MAQSAD, sodda: !!H.sodda, keyin: H.keyin, son: H.son, navbat: H.navbat, bajarildi: H.bajarildi.map(qdQisqa), qoshimcha: H.qoshimcha.map(qdQisqa),
+    maqsad: H.maqsad || QD_MAQSAD, sodda: !!H.sodda, ixcham: !!H.ixcham, keyin: H.keyin, son: H.son, navbat: H.navbat, bajarildi: H.bajarildi.map(qdQisqa), qoshimcha: H.qoshimcha.map(qdQisqa),
     savat: H.savat.map(m => ({ no: m.no, fish: m.fish, dokon: m.dokon, xatlar: m.xatlar })),
     kutilmoqda: H.kutilmoqda,
     nazorat: H.nazorat, ijro,
@@ -524,7 +529,7 @@ async function qadamNazorat([kodSes]) {
     L.push({ no: x.no, fish: x.fish, mid: x.mid, dokon: x.dokon, tel: String(x.tel || '').split(',').map(t => t.trim()).filter(Boolean), manzil: x.manzil,
       muddati: x.muddati, qoshimcha: x.qoshimcha, jami: x.jami, farq: x.farq || 0, vada: x.vada, tur: n.tur, kerak: n.kerak, qilindi: n.qilindi, vaqt: n.vaqt,
       bugunAloqa: x.bugunAloqa || [], bugunSms: !!x.bugunSms, smsHol: x.smsHol || null, javobsizKun: x.javobsizKun || 0, bosqich, qoldi, xatMuddat: ox ? ox.muddat : '', yurist, koch,
-      esl: n.esl || null, kochdi: !!n.kochdi, aloqa: !!n.aloqa, smsBor: !!n.sms,
+      esl: n.esl || null, kochdi: !!n.kochdi, aloqa: !!n.aloqa, smsBor: !!n.sms, usul: n.usul || '', keyingi: n.keyingi || 0,
       sms: /^birga\d$/.test(n.kerak) ? (n.kerak === 'birga0' ? 'birga0' : 'birga') : /^(vada|grafik|birga)\d$/.test(n.kerak) ? n.kerak : n.tur === 'xat' ? (qoldi !== null && qoldi < 0 ? 'nazorat2' : 'nazorat') : '' }); });
   const dar = z => z.kerak && !z.qilindi ? (z.kochdi ? -1 : /^(vada|grafik|birga)\d$/.test(z.kerak) ? 0 : 1) : z.kerak ? 2 : 3;   // ↩ yakshanbadan qolgan — boshida
   L.sort((a, b) => (dar(a) - dar(b)) || ((a.qoldi === null ? 999 : a.qoldi) - (b.qoldi === null ? 999 : b.qoldi)) || (b.muddati - a.muddati));

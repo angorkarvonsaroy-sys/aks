@@ -91,8 +91,9 @@ async function undErtalab(kod, opt = {}) {
           : EK.KUN_MATN(e.kun) + ' (' + dmy(e.sana) + ') ' + pul(e.summa) + ' so\'m') + (o.n.kochdi ? ' · yakshanbadan qolgan' : ''); };
     const eT = (a, b) => (b.n.kochdi ? 1 : 0) - (a.n.kochdi ? 1 : 0) || a.n.esl.kun - b.n.esl.kun;
     const vE = NZ.filter(o => o.n.esl && (o.n.esl.manba === 'vada' || o.n.esl.manba === 'birga')).sort(eT), gE = NZ.filter(o => o.n.esl && o.n.esl.manba === 'grafik').sort(eT);
-    if (vE.length) { M.push('🔔 <b>Va\'da eslatmasi</b> — qo\'ng\'iroq qiling VA SMS yuboring (' + vE.length + ')'); vE.forEach(o => M.push(qator(o))); M.push(''); }
-    if (gE.length) { M.push('📅 <b>To\'lov kuni eslatmasi</b> (botga ulanmagan mijozlar) — qo\'ng\'iroq VA SMS (' + gE.length + ')'); gE.forEach(o => M.push(qator(o))); M.push(''); }
+    const IX = NZ.some(o => o.n.usul);   // IXCHAM: 3 va 2 kun oldin — faqat SMS, o'sha kuni — qo'ng'iroq
+    if (vE.length) { M.push('🔔 <b>Va\'da eslatmasi</b> — ' + (IX ? '3 va 2 kun oldin SMS, o\'sha kuni qo\'ng\'iroq' : 'qo\'ng\'iroq qiling VA SMS yuboring') + ' (' + vE.length + ')'); vE.forEach(o => M.push(qator(o))); M.push(''); }
+    if (gE.length) { M.push('📅 <b>To\'lov kuni eslatmasi</b> (botga ulanmagan mijozlar) — ' + (IX ? '3 va 2 kun oldin SMS, o\'sha kuni qo\'ng\'iroq' : 'qo\'ng\'iroq VA SMS') + ' (' + gE.length + ')'); gE.forEach(o => M.push(qator(o))); M.push(''); }
     const nQ = NZ.filter(o => o.n.kerak === 'qongiroq').length;
     if (nQ) { M.push('📋 <b>Nazoratda</b>: ' + nQ + ' ta xat olgan mijozga bugun qo\'ng\'iroq qilish shart (ilovada «📋 Nazoratdagi mijozlar»).'); M.push(''); }
     royxat('🔴 <b>BUGUN</b>', q); royxat('🟡 <b>Ish bor</b>', sa);
