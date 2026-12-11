@@ -89,7 +89,7 @@ async function xatKechikkanYangi(kod, opt, bugun, L0, xat, XD, Y, Q) {
   if (dir.length) {
     const g = ['✉️ <b>Етказилмаган огоҳлантириш хатлари</b> — ' + dmy(bugun) + ', ' + XAT_TEKSHIR_SOAT + ':00 (муҳлат — 1 иш куни)', ''];
     dir.forEach(h => g.push(
-      h.ik === 1 ? '🟡 <b>' + XD.kim(h.masul) + '</b> ' + xat(h) + ' — бугун муҳлатнинг охирги куни. ' + XAT_QOIDA_SOAT + ' гача етказилмаса — қоидабузарлик.'
+      h.ik === 1 ? '🟡 <b>' + XD.kim(h.masul) + '</b> ' + xat(h) + ' — бугун муҳлатнинг охирги куни. 18:15 гача етказилмаса — қоидабузарлик.'
       : h.ik === 2 ? '🔴 <b>' + XD.kim(h.masul) + '</b> ' + xat(h) + ' — муҳлати (' + dmy(h.muh) + ') ўтди, ҳалигача юборилмаган.'
       : '⛔ <b>' + XD.kim(h.masul) + '</b> ' + xat(h) + ' хатни ' + h.ik + ' иш кунидан бери юбормади. Интизомий чора масаласи.'));
     g.push('', 'Масъул ходимлар билан боғланиб, хатларни кечиктирмасдан юборишларини айтинг.');
@@ -115,8 +115,7 @@ async function xatKechikkanYangi(kod, opt, bugun, L0, xat, XD, Y, Q) {
 // Endi:  07:30 — ogohlantirish (direktorga + har xodimga faqat o'ziniki), 18:30 — natija (yetkazilgani ✅ / yetkazilmagani ❌, ikkalasiga ham).
 // Muhlat qoidasi O'ZGARMADI: xat chiqarilgan kundan keyingi 1 ish kuni (yakshanba o'tkaziladi; shanba — ish kuni, pochta shanba ishlaydi),
 // qoidabuzarlik 18:15 da (ijro_kechki) yoziladi. 17:00 dagi xat_kechikkan ishi jadvaldan olib tashlandi (funksiya qo'lda chaqirish uchun qoldi).
-// 11.12.2026 (ixcham undiruv rejasi, 3-qaror): BITTA tekshiruv soati — 17:00. Avval xabarlarda 18:15 deyilardi, tekshiruv esa 16:55 da bo'lardi.
-const XAT_POCHTA_SOAT = '17:00', XAT_QOIDA_SOAT = '17:00', XAT_NATIJA_SOAT = '18:30';
+const XAT_POCHTA_SOAT = '17:00', XAT_QOIDA_SOAT = '18:15', XAT_NATIJA_SOAT = '18:30';
 const ISBOT_IZOH = 'Исбот «✉ Yuborildi» тугмаси орқали юкланади: почта — имзоланган 2-нусха + квитанция ва жўнатма рақами; қўлма-қўл — мижоз имзолаган нусха.';
 
 // Bir joyda: yetkazilmagan xatlar (qoldi — ish kuni bo'yicha) va bugun yetkazilganlar (yetdi)
@@ -171,7 +170,7 @@ async function xatErtalab(kod, opt = {}) {
   for (const f of Object.keys(kim)) {
     if (!XD.tg[f]) continue; xodim++;
     await Y.chat(XD.tg[f], f, '☀️ <b>Бугун етказилиши керак бўлган хатлар</b> — ' + dmy(bugun) + '\n\n' + kim[f].map(shaxsiy).join('\n\n')
-      + '\n\nПочтага топшириб, исботини <b>бугун соат ' + XAT_QOIDA_SOAT + ' гача</b> юкланг — акс ҳолда қоидабузарлик ёзилади.\n' + ISBOT_IZOH);
+      + '\n\nПочтага <b>бугун соат ' + XAT_POCHTA_SOAT + ' гача</b> топширинг, исботини <b>' + XAT_QOIDA_SOAT + ' гача</b> юкланг — акс ҳолда қоидабузарлик ёзилади.\n' + ISBOT_IZOH);
   }
   if (opt.quruq) return { quruq: true, xabarlar: Y.xabarlar, xatlar: qoldi.length, direktorga: dir.length };
   return { xatlar: qoldi.length, direktorga: dir.length, guruh, xodimlar: xodim };
