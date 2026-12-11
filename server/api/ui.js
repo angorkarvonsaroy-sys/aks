@@ -267,6 +267,12 @@ const HOLAT_TUGMA = kod => { const u = '/tizim-holati?k=' + encodeURIComponent(k
   'b.id="aks-holat-yon";b.innerHTML=\'<span class="ik">🛠</span>Тизим ҳолати\';b.onclick=function(){location.href=U};p.insertBefore(b,p.firstChild);}' +
   'var f=document.getElementById("aks-holat-tugma");if(f)f.style.display="none";return true;}' +
   'var t=setInterval(function(){if(q()||++n>60)clearInterval(t)},250);})();</script>'; };
+// 11.12.2026: direktorga «🧪 Осон ойна» — undiruvchining oson oynasi (sinov, /oson). FAQAT direktor (admin) ko'radi, «xodim ko'zi bilan» rejimida ham yo'q;
+// Oson.html serverda bo'lmasa tugma chiqmaydi. 🛠 tugmasining ustida turadi, skriptsiz oddiy havola; chop etishda ko'rinmaydi.
+const OSON_TUGMA = kod => { let bor = false; try { bor = fs.existsSync(env.osonFayl); } catch (e) { }
+  return !bor ? '' : '<a id="aks-oson-tugma" href="/oson?k=' + encodeURIComponent(kod) + '" title="Ундирувчининг осон ойнаси (синов)" style="position:fixed;right:12px;bottom:50px;z-index:60;background:#fff;color:#0B3D2E;' +
+  'border:1px solid #0B3D2E;border-radius:18px;padding:6px 12px;font:600 13px Arial,sans-serif;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.2)">🧪 Осон ойна</a>' +
+  '<style>@media print{#aks-oson-tugma{display:none!important}}</style>'; };
 // ilova talqini — Index.html boshidagi birinchi «<!-- vNN.NN» izohidan (pastki yozuvda, /api/holat da va «yangi talqin chiqdi» xabarida)
 const versiyaOl = matn => (/<!--\s*(v\d+\.\d+)/.exec(matn || '') || [])[1] || '';
 function sahifa(user, kod, bilet) {
@@ -287,7 +293,7 @@ function sahifa(user, kod, bilet) {
     return '';
   });
   html = html.replace(/<head>/i, '<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">' + PWA_BOSH + SHIM.replace('__AKS_V__', qiymat.versiya));
-  if (user.admin) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, HOLAT_TUGMA(kod) + '</body>');   // 03.11: faqat direktorga — 🛠 Tizim holati
+  if (user.admin) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, OSON_TUGMA(kod) + HOLAT_TUGMA(kod) + '</body>');   // 03.11: faqat direktorga — 🛠 Tizim holati
   return html;
 }
 
