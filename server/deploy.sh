@@ -115,10 +115,10 @@ systemctl start --no-block aks-kozgu.service
 
 # 6. ilova serveri (pm2, aks foydalanuvchisi) — yangi kod bilan qayta yuklanadi
 mkdir -p /opt/aks/private && chown -R aks:aks /opt/aks/private && chmod 750 /opt/aks/private
-# 6a. 🔐 ilova sahifalari (Index.html, Xarita.html) — ochiq omborda faqat QULFLANGAN holda (yopiq/<nom>.html.age, 01.11.2026).
+# 6a. 🔐 ilova sahifalari (Index.html, Xarita.html, Oson.html — 11.12.2026: undiruvchining oson oynasi, sinov) — ochiq omborda faqat QULFLANGAN holda (yopiq/<nom>.html.age, 01.11.2026).
 #     Kalit faqat serverda: /opt/aks/index.key (aks-index-kalit yasaydi). Kalit yoki fayl yo'q bo'lsa — hech narsa qilinmaydi.
 #     Fayl o'zgargan bo'lsagina almashtiriladi; oldingisi <nom>.html.oldingi bo'lib qoladi. Server qayta yuklanishi shart emas.
-for f in Index Xarita; do
+for f in Index Xarita Oson; do
   ENC="$REPO/yopiq/$f.html.age"; DST="/opt/aks/private/$f.html"
   { [ -f "$ENC" ] && [ -f /opt/aks/index.key ] && command -v age >/dev/null; } || continue
   TMP=$(mktemp)

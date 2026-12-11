@@ -66,6 +66,10 @@ async function direktorKod(req, reply) {
 }
 const HS = require('./holat_sahifa');
 fastify.get('/tizim-holati', async (req, reply) => { const u = await direktorKod(req, reply); if (!u) return reply; return HS.sahifa(u.kod); });
+// 🧪 Undiruvchining oson oynasi (sinov, 11.12.2026) — /oson?k=KOD. HOZIRCHA FAQAT direktor ko'radi (direktorKod);
+// undiruvchilarga ochish — direktorning alohida qarori bilan. Sahifa hech qanday qoidani o'zi hal qilmaydi: hammasi /api/rpc orqali, eski oynadagi amallar bilan.
+fastify.get('/oson', async (req, reply) => { const u = await direktorKod(req, reply); if (!u) return reply;
+  return ui.oson() || '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center"><p>Oson oyna fayli (Oson.html) hali serverga yuklanmagan.</p></body></html>'; });
 fastify.get('/tizim-holati/qism', async (req, reply) => {
   const u = await direktorKod(req, reply); if (!u) return reply;
   try { return await HS.qism(u, VERSIYA); } catch (e) { console.error('holat sahifasi:', e); return '<div class="xul xt">✖ Holatni yig\'ib bo\'lmadi<small>' + String(e.message).replace(/</g, '&lt;') + '</small></div>'; }

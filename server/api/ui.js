@@ -14,6 +14,8 @@ function indexMatn() {
   if (st.mtimeMs !== kesh.mtime) kesh = { mtime: st.mtimeMs, matn: fs.readFileSync(env.uiFayl, 'utf8') };
   return kesh.matn;
 }
+// 11.12.2026: undiruvchining oson oynasi (sinov). Alohida, o'zi yetarli sahifa: shablon ham, ko'prik ham kerak emas — /api/rpc ga o'zi murojaat qiladi.
+function osonMatn() { try { return fs.readFileSync(env.osonFayl, 'utf8'); } catch (e) { return ''; } }
 function xaritaMatn() { try { return fs.readFileSync(env.xaritaFayl, 'utf8'); } catch (e) { return '<!-- Xarita.html serverda yo\'q -->'; } }
 
 const SHIM = `<script>
@@ -292,4 +294,4 @@ function sahifa(user, kod, bilet) {
 const YOQ = '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center">' +
   '<h2>AKS TIZIM server ishlayapti</h2><p>Ilova fayli (Index.html) hali serverga yuklanmagan.</p></body></html>';
 
-module.exports = { sahifa, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => versiyaOl(indexMatn()) };
+module.exports = { sahifa, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => versiyaOl(indexMatn()) };

@@ -40,6 +40,7 @@ module.exports = {
   // Xodimlar ilovasi (Index.html) — faqat serverda turadi, GitHub'ga qo'yilmaydi
   uiFayl: E.UI_FAYL || '/opt/aks/private/Index.html',
   xaritaFayl: E.XARITA_FAYL || '/opt/aks/private/Xarita.html',
+  osonFayl: E.OSON_FAYL || '/opt/aks/private/Oson.html',   // 11.12.2026: undiruvchining oson oynasi (sinov) — yopiq/Oson.html.age dan ochiladi
   // 1-kompaniya (Angor Karvon Saroy) jadvali; boshqa kompaniyalar bazadagi kompaniyalar jadvalidan olinadi
   // Telegram bot kaliti (23.10.2026 reja, 1-qadam): faqat /opt/aks/.env da (TG_TOKEN=…); bo'sh bo'lsa — Telegram avvalgidek Koprik orqali. TG_GURUH — hisobot guruhi chat ID.
   tgToken: E.TG_TOKEN || '',
