@@ -178,6 +178,7 @@ ${satr}${mot}    <div class="tg"><div>${QR_BOT}<div class="qr-izoh">Камера
 // 11.11.2026 da muhr faqat direktorga bosilardi; 01.12.2026 DIREKTOR QARORI bilan to'lov huquqi bor har bir xodim
 // ikkala variantni ham chiqaradi (api/ko1.js muhr: !muhrsiz, ilovada ikkita tugma).
 // o: { raqam, sana (iso), fish (bazadagi), mid, tel, no, shSana (iso), blok, qavat, dokon, maydon, summa, asos (tayyor matn yoki null),
+//      shakl ('Naqt' | 'Plastik' | 'Bank'), hujjatNo (bank/terminal hujjat raqami — bo'lsa),
 //      asosiy, motgan, qoshimcha, jami, tolangan, umumiy, oylik, tolovKuni, tugash (iso) }
 function html(o) {
   o = Object.assign({}, o); o.fishK = xatKirill(o.fish);
@@ -196,6 +197,9 @@ function html(o) {
   }
   const sd = dmy(o.sana), soz = SH.sozBilan(o.summa), nb = '&nbsp;'.repeat(7), nb2 = '&nbsp;'.repeat(11);
   const rq = o.raqam ? esc(o.raqam) : '';
+  // 12.12.2026 (direktor): order plastik va bank to'loviga ham chiqadi — kassaga naqd tushmagani varaqda aniq yoziladi (naqdda hech narsa qo'shilmaydi)
+  const shaklM = o.shakl === 'Plastik' ? 'пластик карта орқали' : o.shakl === 'Bank' ? 'банк орқали' : '';
+  const shaklT = shaklM ? shaklM + (o.hujjatNo ? ' (' + N + '&nbsp;' + esc(o.hujjatNo) + ')' : '') : '';
   return `<!DOCTYPE html>
 <html lang="uz-Cyrl">
 <head>
@@ -251,7 +255,7 @@ function html(o) {
     </tr>
     <tr class="summa-katak">
       <td class="yorliq">Қабул қилинди</td>
-      <td colspan="3"><span class="summa-raqam">${pul(o.summa)}</span> <span style="font-size:9.2pt">сўм</span></td>
+      <td colspan="3"><span class="summa-raqam">${pul(o.summa)}</span> <span style="font-size:9.2pt">сўм</span>${shaklT ? ' <span style="font-size:8.6pt;font-weight:400">— ' + shaklT + '</span>' : ''}</td>
     </tr>
     <tr class="summa-katak">
       <td class="yorliq">Сўз билан</td>
@@ -271,7 +275,7 @@ function html(o) {
     <h2>Квитанция</h2>
     <div class="kv-qator">
       Кирим касса ордери ${N} ${rq ? '<b>' + rq + '</b>' : '<span class="toldir">' + nb + '</span>'}
-      &nbsp; сана <b>${sd}</b><br>
+      &nbsp; сана <b>${sd}</b>${shaklM ? ' &nbsp;·&nbsp; <b>' + (o.shakl === 'Plastik' ? 'пластик карта' : shaklM) + '</b>' : ''}<br>
       Кимдан қабул қилинди: <b>${FISH}</b> &nbsp;(ID ${esc(o.mid)})<br>
       Асос: ${kvAsos}<br>
       Суммаси: <b>${pul(o.summa)} сўм</b> — <i>${soz} сўм</i><br>

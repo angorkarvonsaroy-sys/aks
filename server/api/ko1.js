@@ -1,5 +1,9 @@
 // AKS TIZIM — 🧾 KIRIM KASSA ORDERI (KO-1) dasturning o'zida (11.11.2026, direktor). Avval faqat loyiha chatidagi generator chiqarardi.
 //   ko1Chiqar(kod, tolovId) — 05_Tolovlar dagi NAQD to'lovga KO-1 PDF: { ok, raqam, nom, b64, ogoh[] }
+// 12.12.2026 DIREKTOR QARORI: order HAR QANDAY pul to'loviga chiqadi — naqd, plastik, bank («har qanday holatda ham chiqishi kerak»).
+//   Naqd — avvalgidek: KO1-<yil>/<tartib>, 05 F ga yoziladi. Plastik/Bank — kassaga naqd tushmagan: kassa tartib raqami BERILMAYDI va 05 F ga
+//   yozilmaydi (u yerda bank/terminal hujjat raqami turadi); varaq raqami — «<Tolov_ID>-П» (plastik) / «<Tolov_ID>-Б» (bank), varaqda to'lov shakli
+//   va (bo'lsa) hujjat raqami aniq yoziladi. Barter — pul emas: unga order yo'q (o'zaro hisob-kitob dalolatnomasi).
 // Raqam: KO1-<yil>/<0001…> — yil to'lov sanasidan, tartib shu yil ichida (05 F «Hujjat_№» dagi eng katta raqam + 1). Raqam birinchi chiqarishda
 //   05 F ga yoziladi (qo'lda yozish kerak emas); F da allaqachon raqam bo'lsa (qo'lda yozilgan yoki avval berilgan) — o'sha ishlatiladi, hech narsa yozilmaydi.
 //   Eski bazadan ko'chirilgan («Migratsiya») to'lovlarga raqam BERILMAYDI — qog'ozdagi eski raqam bilan chalkashmasin; varaqda raqam joyi bo'sh qoladi.
@@ -85,7 +89,8 @@ async function ko1Chiqar([kodSes, id0, muhrsiz0]) {
   if (!M) throw new S.Xato('To\'lov topilmadi (№' + id + ').');
   const t = M.tolov;
   if ((await KR.yopiqlar(u)).has(t.no)) throw new S.Xato('Bu shartnoma sizga ko\'rinmaydi.');
-  if (t.shakl !== 'Naqt') throw new S.Xato('Kirim kassa orderi faqat NAQD to\'lovga chiqariladi (bu to\'lov — «' + t.shakl + '»).');
+  if (/^barter/i.test(t.shakl)) throw new S.Xato('Barter (o\'zaro hisob) to\'loviga kirim orderi chiqarilmaydi — o\'zaro hisob-kitob dalolatnomasi tuziladi.');
+  const naqd = t.shakl === 'Naqt';
   if (!M.sh) throw new S.Xato('KO-1 hozircha faqat sotuv shartnomasi to\'loviga chiqariladi (shartnoma topilmadi: ' + t.no + ').');
   if (/bekor/i.test(s(M.sh[13]))) throw new S.Xato('Shartnoma ' + t.no + ' bekor qilingan — unga kirim kassa orderi chiqarilmaydi.');
   if (!t.sana || !(t.summa > 0)) throw new S.Xato('To\'lov sanasi yoki summasi noto\'g\'ri — jadvalni tekshiring.');
@@ -95,8 +100,14 @@ async function ko1Chiqar([kodSes, id0, muhrsiz0]) {
 
   // raqam
   // 05 F da raqam emas, izoh turgan bo'lsa («Кирим ордери асосида» — raqamsiz matn) — u order raqami sifatida yozilmaydi va ustidan ham yozilmaydi
-  let raqam = t.hujjat;
-  if (raqam && !/\d/.test(raqam)) { ogoh.push('To\'lovning «hujjat raqami» katagida raqam emas, matn turibdi («' + raqam + '») — order raqami berilmadi. Katakni bo\'shatsangiz, dastur raqamni o\'zi beradi.'); raqam = ''; }
+  let raqam = t.hujjat, hujjatNo = '';
+  if (!naqd) {                                                 // plastik / bank: kassa raqami berilmaydi, 05 F ga tegilmaydi
+    const harf = t.shakl === 'Plastik' ? 'П' : 'Б';
+    if (RAQAM.test(raqam)) { /* avval naqd deb berilgan order raqami — o'sha qoladi */ }
+    else { hujjatNo = /\d/.test(raqam) ? raqam : ''; raqam = id + '-' + harf; }
+    ogoh.push('To\'lov shakli «' + t.shakl + '» — varaqda to\'lov shakli yozildi; kassa tartib raqami berilmadi (varaq raqami ' + raqam + ').');
+  }
+  else if (raqam && !/\d/.test(raqam)) { ogoh.push('To\'lovning «hujjat raqami» katagida raqam emas, matn turibdi («' + raqam + '») — order raqami berilmadi. Katakni bo\'shatsangiz, dastur raqamni o\'zi beradi.'); raqam = ''; }
   else if (!raqam) {
     if (/^migratsiya/i.test(t.kim)) ogoh.push('Eski bazadan ko\'chirilgan to\'lov — order raqami berilmadi (qog\'ozdagi raqamni qo\'lda yozing).');
     else if (!(await BQ.yozuv('tolov'))) ogoh.push('Serverda yozish o\'chirilgan — order raqami berilmadi.');
@@ -113,7 +124,7 @@ async function ko1Chiqar([kodSes, id0, muhrsiz0]) {
   // ularda ham shunday: ikkita tugma (muhrli / muhrsiz). Avval muhr faqat direktorga bosilardi (u.admin), xodim chiqargan
   // varaqda esa muhr o'rnida «М.Ў.» turardi va tanlov ham yo'q edi.
   const o = { muhr: !muhrsiz, raqam, sana: t.sana, fish: s(M.mj[2]) || s(M.sh[20]), mid: butun(M.sh[4]), tel: M.mj[4], no: t.no, shSana: V.iso(M.sh[2]) || '',
-    blok: M.dokon.blok, qavat: M.dokon.qavat, dokon: M.dokon.nr, maydon: M.dokon.maydon, summa: t.summa, asos: a.matn,
+    blok: M.dokon.blok, qavat: M.dokon.qavat, dokon: M.dokon.nr, maydon: M.dokon.maydon, summa: t.summa, asos: a.matn, shakl: t.shakl, hujjatNo,
     asosiy: q.asosiy, motgan: q.motgan, qoshimcha: q.qoshimcha, jami: q.jami, tolangan: q.tolangan, umumiy: q.umumiy, oylik: q.oylik, tolovKuni: q.tolovKuni, tugash: q.tugash };
   const pdf = await KH.pdf(o);
   const nom = 'KO-1_' + (raqam ? raqam.replace(/[^\wА-Яа-я-]+/g, '-') + '_' : '') + t.no.replace(/\//g, '-') + '_' + t.sana.split('-').reverse().join('-') + (muhrsiz ? '_muhrsiz' : '') + '.pdf';
