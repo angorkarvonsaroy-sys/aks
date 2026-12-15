@@ -233,7 +233,7 @@ if(!ket){
   if(ht.length===9){ st=ht; g('tel').value=telF(ht); g('tel2').value=telF(ht); }
   // 14.11.2026: Telegram (yoki boshqa ilova) ichidagi brauzerda ochilsa — Chrome'ga o'tkazish tugmasi (ilovani o'rnatish faqat Chrome'ning o'zida chiqadi).
   // Android «intent» havolasi aynan Chrome'ni ochadi; o'z-o'zidan yo'naltirilmaydi (ichki brauzer uni tanimasa xato sahifasi chiqmasin) — bitta tugma.
-  (function(){ try{ var ua=navigator.userAgent||''; var ichki=/Android/i.test(ua)&&(/; wv\\)/.test(ua)||/Telegram/i.test(ua)||typeof window.TelegramWebview!=='undefined'||typeof window.TelegramWebviewProxy!=='undefined');
+  (function(){ try{ if(QP.get('kiosk')==='1') lsY('aks_kiosk','1'); if(lsO('aks_kiosk')==='1'||typeof window.fully!=='undefined') return; /* 15.12.2026: Fully Kiosk planshetida bu oyna chiqmasin */ var ua=navigator.userAgent||''; var ichki=/Android/i.test(ua)&&(/; wv\\)/.test(ua)||/Telegram/i.test(ua)||typeof window.TelegramWebview!=='undefined'||typeof window.TelegramWebviewProxy!=='undefined');
     if(!ichki) return; g('chrB').setAttribute('href','intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end'); g('chr').style.display='block'; }catch(e){} })();
   g('kir').onclick=kirish; g('yub').onclick=yubor;
   g('par').addEventListener('keydown',function(e){ if(e.key==='Enter') kirish(); });
