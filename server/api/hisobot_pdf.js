@@ -43,7 +43,8 @@ async function pdfYigish(kunlar) {
   });
   (await V.qatorlar('04_Ijara_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[1], r[1]); if (k) k.ij++; });
   (await V.qatorlar('03_Sotuv_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[2], r[2]);
-    if (k && x[13] !== 'Kutilmoqda' && !/QAYTA TUZISH/i.test(String(x[19] == null ? '' : x[19]))) { k.sv++; k.qiy += num(x[25]); } });
+    if (k && x[13] !== 'Kutilmoqda' && !/^passiv$/i.test(String(x[13] == null ? '' : x[13]).trim()) && !/QAYTA TUZISH/i.test(String(x[19] == null ? '' : x[19]))) { k.sv++; k.qiy += num(x[25]); } });
+  // 17.12.2026 direktor: Passiv shartnoma sotuv soniga kirmaydi (yuqorida), lekin to'lovi tushumda qoladi — bu yerda holat tekshirilmaydi
   (await V.qatorlar('05_Tolovlar')).forEach(({ x, r }) => {
     const k = x[0] && kun(x[1], r[1]); if (!k) return;
     const s = num(x[3]); k.jami += s;

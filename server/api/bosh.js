@@ -32,7 +32,7 @@ async function hisobotHisobla(bosh, oxir) {
   (await V.qatorlar('03_Sotuv_shartnomalar')).forEach(({ x: r }) => {
     if (r[0] == null || r[0] === '') return;
     if (/QAYTA TUZ(ISH|ILDI)/i.test(s(r[19]))) return;
-    if (ichida(r[2]) && r[13] !== 'Bekor qilindi') { sot.soni++; sot.qiymat += num(r[25]); sot.royxat.push(s(r[0]) + ' · ' + s(r[5]) + ' · ' + s(r[20])); }
+    if (ichida(r[2]) && r[13] !== 'Bekor qilindi' && !/^passiv$/i.test(s(r[13]).trim())) { sot.soni++; sot.qiymat += num(r[25]); sot.royxat.push(s(r[0]) + ' · ' + s(r[5]) + ' · ' + s(r[20])); }
     if (ichida(r[14])) sot.bekor.push(s(r[0]) + ' · ' + s(r[5]));
   });
   const ij = { soni: 0, royxat: [], bekor: [] };
@@ -156,7 +156,7 @@ async function boshMalumot([kodSes, davr]) {
   (await V.qatorlar('03_Sotuv_shartnomalar')).forEach(({ x: r }) => { if (r[0] == null || r[0] === '') return; const sana = V.iso(r[2]);
     if (!/bekor/i.test(s(r[13]))) aktivMid[s(r[4])] = 1;
     const qt = /QAYTA TUZ(ISH|ILDI)/i.test(s(r[19]));
-    if (sana >= haftaBosh && !/bekor/i.test(s(r[13]))) oqim.push({ sana: dmy(sana), no: s(r[0]), tur: qt ? 'qayta tuzish' : 'sotuv', dokon: s(r[5]), fish: qisq(r[20]), kim: qisq(r[41] || ''), qiymat: num(r[25]) });
+    if (sana >= haftaBosh && !/bekor|^passiv$/i.test(s(r[13]).trim())) oqim.push({ sana: dmy(sana), no: s(r[0]), tur: qt ? 'qayta tuzish' : 'sotuv', dokon: s(r[5]), fish: qisq(r[20]), kim: qisq(r[41] || ''), qiymat: num(r[25]) });
     if (V.iso(r[14]) >= haftaBosh && V.iso(r[14]) && !qt) bekor.push({ sana: dmy(V.iso(r[14])), no: s(r[0]), tur: 'sotuv', dokon: s(r[5]), fish: qisq(r[20]) }); });
   (await V.qatorlar('04_Ijara_shartnomalar')).forEach(({ x: r }) => { if (r[0] == null || r[0] === '') return; const sana = V.iso(r[1]), bek = /bekor/i.test(s(r[2]));
     if (!bek) aktivMid[s(r[5])] = 1;
