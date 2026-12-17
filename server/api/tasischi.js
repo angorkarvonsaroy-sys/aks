@@ -15,6 +15,9 @@ const DOKON_OXIRI = V.DOKON_OXIRI;            // 28.11.2026: bitta manba (lib/va
 // Passiv, Kutilmoqda, Noqonuniy hududda va Bekor qilindi — sanalmaydi, ularning do'koni bo'sh hisoblanadi.
 const SOTILGAN_HOLAT = ['aktiv', 'shartnoma olmagan', 'kredit asosida', 'yakunlangan'];
 const sotilganHolat = v => SOTILGAN_HOLAT.indexOf(s(v).trim().toLowerCase()) >= 0;
+// Direktor qarori 17.12.2026: «Passiv bo'lganlarda faqat shartnoma soni hisoblanmaydi, lekin tushumi hisoblanadi.»
+// Ya'ni Passiv shartnoma do'koni sotilganlar sonida va qarzdorlikda yo'q (bo'sh do'kon), lekin unga qilingan to'lovlar tushumga kiradi.
+const passivHolat = v => s(v).trim().toLowerCase() === 'passiv';
 const TUGAL = 'Тугалланган';                  // qurilish holati (01_Dokonlar H ustuni)
 
 // To'lov shakli → hisobot guruhi. 05_Tolovlar E ustuni: Naqt / Bank / Plastik / Barter (kirill variantlari ham bor).
@@ -36,6 +39,7 @@ async function hisobla() {
   // ---------- 1) Sotuv shartnomalari: faqat faol (bekor qilinmaganlari)
   const SH = {};                                // shartnoma raqami → ma'lumot (faqat sanaladigan holatdagilar)
   const HOLAT = {}, BOSHQA = [];                // HOLAT: har shartnomaning holati; BOSHQA: sanalmagan (bekor emas) shartnomalar
+  const PS = {};                                // Passiv shartnomalar: sanalmaydi, lekin to'lovi tushumga kiradi (17.12.2026)
   let bekorSoni = 0;
   R3.forEach(({ x }) => {
     const no = s(x[0]).trim();
@@ -43,6 +47,7 @@ async function hisobla() {
     const hol = s(x[13]).trim();
     HOLAT[no] = hol;
     if (!sotilganHolat(hol)) {
+      if (passivHolat(hol)) PS[no] = { no, dokon: s(x[5]).trim(), tolangan: son(x[27]), dokonlar: [] };
       if (/bekor/i.test(hol)) bekorSoni++;
       else BOSHQA.push({ no, holati: hol, dokon: s(x[5]).trim(), fish: s(x[20]).trim() || MJ[s(x[4])] || '',
         qiymat: Math.round(son(x[25])), tolangan: Math.round(son(x[27])), qarz: Math.round(son(x[30])) });
@@ -64,8 +69,12 @@ async function hisobla() {
       qurilish: s(x[7]).trim(), umumiy: son(x[15]), sotuvNo, egasi: s(x[18]).trim(), sh,
       sotilgan: !!sh, tugal: s(x[7]).trim() === TUGAL };
     if (sh) sh.dokonlar.push(d);
+    if (PS[sotuvNo]) PS[sotuvNo].dokonlar.push(d);
     D.push(d);
   });
+  // Passiv shartnoma 01 R ustunida hech bir do'konga bog'lanmagan bo'lsa (do'kon boshqaga sotilgan va h.k.) — 03 dagi do'kon raqami orqali
+  const DID0 = {}; D.forEach(d => { DID0[d.id.toUpperCase()] = d; });
+  Object.values(PS).forEach(p => { if (!p.dokonlar.length && p.dokon && DID0[p.dokon.toUpperCase()]) p.dokonlar.push(DID0[p.dokon.toUpperCase()]); });
 
   // ---------- 3) Shartnoma pulini do'konlarga taqsimlash (bir shartnomaga bir necha do'kon bo'lsa — maydon ulushiga qarab)
   const kopDokonli = [];
@@ -78,6 +87,14 @@ async function hisobla() {
       const ul = k === 1 ? 1 : (jamiM > 0 ? d.maydon / jamiM : 1 / k);
       d.qiymat = sh.qiymat * ul; d.tolangan = sh.tolangan * ul; d.qarz = sh.qarz * ul; d.muddati = sh.muddati * ul;
     });
+  });
+  // Passiv to'lovlari do'konga (maydon ulushiga qarab) — d.passivTol; do'kon sotilgan sanalmaydi, faqat tushumga qo'shiladi
+  let passivDokonsiz = 0;
+  Object.values(PS).forEach(p => {
+    const k = p.dokonlar.length;
+    if (!k) { passivDokonsiz += p.tolangan; return; }
+    const jamiM = p.dokonlar.reduce((a, d) => a + d.maydon, 0);
+    p.dokonlar.forEach(d => { const ul = k === 1 ? 1 : (jamiM > 0 ? d.maydon / jamiM : 1 / k); d.passivTol = (d.passivTol || 0) + p.tolangan * ul; });
   });
   // shartnomasi do'konga bog'lanmagan (01_Dokonlar R ustunida ko'rinmayotgan) faol shartnomalar
   const DID = {}; D.forEach(d => { DID[d.id] = d; });
@@ -97,11 +114,15 @@ async function hisobla() {
   // Sabab: «Jami qilingan to'lov» 03 dagi «to'langan» ustunidan do'konlarga taqsimlanadi, unga bog'lanmagan shartnoma kirmaydi —
   // shakllar ham o'sha doiradan olinmasa, shakllar yig'indisi jami to'lovdan katta chiqib qoladi.
   const T = { bank: 0, naqd: 0, barter: 0, boshqa: 0, korsatilmagan: 0 };
-  let tolovJami = 0, tolovBarcha = 0, tolovBoglanmagan = 0, begonaTolov = 0, begonaSumma = 0;
+  let tolovJami = 0, tolovBarcha = 0, tolovBoglanmagan = 0, begonaTolov = 0, begonaSumma = 0, passivTolov = 0, passivSoni = 0;
   const BG = {};
   R5.forEach(({ x }) => {
     if (x[0] == null || x[0] === '') return;
     const no = s(x[2]).trim(), summa = son(x[3]);
+    if (PS[no]) {    // Passiv: tushumga kiradi (do'konga bog'lanmagan bo'lsa ham — u holda jami tushumga alohida qo'shiladi)
+      T[shaklGuruh(x[4])] += summa; tolovJami += summa; passivTolov += summa; if (summa) passivSoni++;
+      return;
+    }
     if (!SH[no]) {   // sanalmaydigan holatdagi (bekor, passiv, kutilmoqda…) yoki noma'lum shartnoma to'lovi
       if (summa) { begonaTolov++; begonaSumma += summa;
         const k = no || '(raqamsiz)';
@@ -121,7 +142,7 @@ async function hisobla() {
   R5b.forEach(({ x }) => {
     if (x[0] == null || x[0] === '') return;
     if (s(x[6]).trim() !== 'Буферда') return;
-    const no = s(x[2]).trim(); if (!SH[no]) return;      // sanalmaydigan shartnomanikini olmaymiz
+    const no = s(x[2]).trim(); if (!SH[no] && !PS[no]) return;      // sanalmaydigan shartnomanikini olmaymiz (Passiv — olinadi)
     const summa = son(x[3]);
     buferSumma += summa;
     // Direktor qarori 27.10.2026: bufer ta'sischi hisobotida ALOHIDA qator bo'lmaydi — puli o'z shakliga
@@ -129,7 +150,7 @@ async function hisobla() {
     // Buferligi faqat direktor ko'radigan ДИҚҚАТ ro'yxatida qoladi.
     T[shaklGuruh(x[4])] += summa; tolovJami += summa;
     BUFER.push({ no, summa: Math.round(summa), sana: V.iso(x[1]), shakl: s(x[4]).trim(), izoh: s(x[5]).trim(),
-      muddatHolat: s(x[11]).trim(), fish: s(x[10]).trim() || SH[no].fish || '' });
+      muddatHolat: s(x[11]).trim(), fish: s(x[10]).trim() || (SH[no] || {}).fish || '' });
   });
   BUFER.sort((a, b) => b.summa - a.summa);
 
@@ -140,6 +161,7 @@ async function hisobla() {
       o.maydon += d.maydon;
       o.summa += d.sotilgan ? (d.qiymat || 0) : d.baza * d.maydon;      // narx qoidasi
       if (d.sotilgan) { o.sotSoni++; o.sotMaydon += d.maydon; o.sotQiymat += d.qiymat || 0; o.tushum += d.tolangan || 0; o.qarz += d.qarz || 0; o.muddati += d.muddati || 0; }
+      o.tushum += d.passivTol || 0;                                   // Passiv to'lovi — tushumda (17.12.2026)
     });
     o.maydon = r2(o.maydon); o.sotMaydon = r2(o.sotMaydon);
     ['summa', 'sotQiymat', 'tushum', 'qarz', 'muddati'].forEach(k => o[k] = Math.round(o[k]));
@@ -148,6 +170,7 @@ async function hisobla() {
   };
 
   const jami = yig(D, 'Жами');
+  jami.tushum += Math.round(passivDokonsiz);                         // do'koni topilmagan Passiv shartnoma to'lovi — faqat jami tushumda
   const tugal = yig(D.filter(d => d.tugal), 'Қурилиши тугалланган');
   const qurilayotgan = yig(D.filter(d => !d.tugal), 'Қурилиши якунланмаган');
 
@@ -186,6 +209,9 @@ async function hisobla() {
       yozilmagan: jami.tushum - Math.round(tolovJami) },   // bufer tolovJami ichida — ikkinchi marta ayirilmaydi
     shartnoma: { soni: Object.keys(SH).length, bekorSoni, boshqaSoni: BOSHQA.length, qiymat: shQiymat, tolangan: shTolangan, qarz: shQarz, muddati: shMuddati },
     kutilayotgan: jami.bosQiymat + jami.qarz,
+    passiv: { soni: Object.keys(PS).length, tolangan: Math.round(Object.values(PS).reduce((a, p) => a + p.tolangan, 0)),
+      tolov05: Math.round(passivTolov), tolovSoni: passivSoni, dokonsiz: Math.round(passivDokonsiz),
+      royxat: Object.values(PS).map(p => ({ no: p.no, dokon: p.dokon, tolangan: Math.round(p.tolangan), dokonlar: p.dokonlar.map(d => d.id) })) },
     nazorat: { kopDokonli, dokonsiz, dokonsizT, begonaTolov, begonaSumma: Math.round(begonaSumma), qurTurlari,
       tolovBarcha: Math.round(tolovBarcha), tolovBoglanmagan: Math.round(tolovBoglanmagan), bufer: BUFER,
       begonaRoyxat: Object.values(BG).sort((a, b) => b.summa - a.summa).map(x => Object.assign({}, x, { summa: Math.round(x.summa) })),
@@ -321,6 +347,7 @@ function pdfHtml(h, kim, vaqt) {
     '<div style="font-size:6.8pt;color:#555555;margin-top:5px;line-height:1.35">' +
       'Нархлаш: сотилган дўкон — шартнома қиймати, сотилмаган дўкон — прайс-лист база нархи × реал майдон. ' +
       '«Сотилган» — шартнома ҳолати Актив, Шартнома олмаган, Кредит асосида ёки Якунланган бўлган дўкон. ' +
+      'Пассив шартнома дўкони сотилганлар сонига ва қарздорликка кирмайди, лекин унга қилинган тўловлар тушумга киритилган. ' +
       '«Ҳужжатлаштирилган» — нотариал расмийлаштирилган шартнома. Пластик карта орқали қилинган тўловлар нақд тўловга қўшилган. ' +
       'Маълумот AKS ТИЗИМ базасидан автоматик олинди.</div>' +
 
@@ -371,7 +398,7 @@ async function tafsilot() {
     tolovlar.push({ sana: V.iso(x[1]), no, summa: Math.round(son(x[3])), shakl: s(x[4]).trim(), guruh: shaklGuruh(x[4]),
       hujjat: s(x[5]).trim(), kim: s(x[9]).trim(), izoh: s(x[11]).trim(),
       fish: (sh && sh.fish) || MJ[s(x[12])] || '', dokon: (sh && sh.dokon) || '',
-      holati: sh ? (sh.bekor ? 'BEKOR' : sh.holati) : 'shartnoma topilmadi' });
+      holati: sh ? (sh.bekor && !passivHolat(sh.holati) ? 'BEKOR' : sh.holati) : 'shartnoma topilmadi' });
   });
   tolovlar.sort((a, b) => (a.sana || '').localeCompare(b.sana || ''));
   return { sotilganlar, tolovlar };
