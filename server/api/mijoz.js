@@ -133,4 +133,4 @@ async function mijozKarta([kodSes, mid]) {
     admin: u.admin, huquq: u.huquq };
 }
 
-module.exports = { mijozQidir, mijozKarta };
+module.exports = { mijozQidir, mijozKarta, _lat: lat };   // _lat — bron_ism.js ham shu qidiruv qoidasi bilan
