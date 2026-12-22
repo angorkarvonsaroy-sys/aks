@@ -1,17 +1,17 @@
 // AKS TIZIM — 🏦 «Bankka to'lov varag'i» tugmasi (22.12.2026, direktor so'rovi).
 // Index.html serverda qulflangan — bu skript sahifa oxiriga api/ui.js orqali qo'shiladi (ui_qoshimcha.js, ui_shartnoma.js kabi).
-//  0) BOSH SAHIFANING ENG TEPASIDA va «To'lov kiritish» bo'limi tepasida katta tugma (direktor tugmani mijoz kartasi ichidan topolmadi): bosilsa mijoz shu oynaning
+//  0) SARLAVHA TAGIDA katta tugma: bosh sahifa, «To'lov kiritish» va «Mijozlar» da (direktor tugmani mijoz kartasi ichidan topolmadi). Bosilsa mijoz shu oynaning
 //     o'zida tanlanadi — ism, shartnoma yoki do'kon bo'yicha qidiruv; yozilmagan paytda oxirgi tuzilgan shartnomalar turadi.
+//     Bo'lim ichida emas, <main> ning birinchi bolasi: ilova bosh sahifani qayta chizsa ham o'chmaydi. Baribir ko'rinmay qolsa — pastki chetda suzib turadi (joyla).
 //  Tugma yana: 1) mijoz kartasida har bir «💵 To'lov» tugmasi yonida; 2) «To'lov kiritish» da tanlangan shartnoma ostida; 3) to'lov saqlangach yashil qutida.
 //  Bosilsa: summa so'raladi (o'zi 100 000 000 bo'lib ajraladi) → server PDF beradi (api/bank_varaq.js) → «Yuborish» (telefonning ulashish oynasi, Telegram) / «Yuklab olish».
-//  Faqat «tolov» huquqi borga va faqat sotuv shartnomasida (27/…). Bazaga hech narsa yozilmaydi.
+//  Faqat «tolov» huquqi borga (buni server hal qiladi — api/ui.js skriptni boshqalarga qo'shmaydi) va faqat sotuv shartnomasida (27/…). Bazaga hech narsa yozilmaydi.
 // Matnlar lotinda: ilovaning alifbo almashtirgichi (alOgir) kirillga o'zi o'giradi.
 'use strict';
 
 function aksBank() {
   var g = function (id) { return document.getElementById(id); };
   var ol = function (f, y) { try { return f(); } catch (e) { return y; } };
-  if (!ol(function () { return ADMIN || HUQUQ.map(function (h) { return String(h).trim(); }).indexOf('tolov') >= 0; }, false)) return;
   var son = function (v) { return String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, ''); };
   var pulM = function (v) { return son(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
   var NOM = '🏦 Bankka to\'lov varag\'i', SOTUV = /tolovOch\('(27\/[^']+)'/;   // ijara (IJ-27/…) emas
@@ -29,6 +29,7 @@ function aksBank() {
     + '#bvOyna #bvL button{text-align:left;margin:8px 0 0;padding:11px 12px;font-size:15px;font-weight:normal;line-height:1.4;border-color:#D0D5DD;color:#1D2939}'
     + '#bvOyna button#bvB{width:auto;margin:8px 0 0;padding:7px 12px;font-size:13px;font-weight:normal;border-color:#D0D5DD}'
     + '.bvKir{display:block;width:100%;margin:0 0 14px;padding:16px;border:0;border-radius:12px;background:#0B3D2E;color:#fff;font-size:17px;font-weight:bold;cursor:pointer}'
+    + '.bvKir.bvSuz{position:fixed;left:12px;right:12px;bottom:84px;width:auto;margin:0;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.3)}'
     + '@media print{.bvKir,#bvFon{display:none!important}}';
   document.head.appendChild(css);
 
@@ -106,8 +107,15 @@ function aksBank() {
     L.forEach(function (x) { var b = document.createElement('button'), f = document.createElement('b'), k = document.createElement('div'); b.type = 'button'; f.textContent = x.fish; k.textContent = x.no + ' · ' + x.dokon; k.style.color = '#667085';
       b.setAttribute('data-bv', x.no); b.appendChild(f); b.appendChild(k); b.onclick = function () { och(x.no, '', x.fish); }; n.appendChild(b); });
   }
-  function kirish(id) {   // bo'limning eng tepasiga katta tugma
-    var k = g(id); if (!k || k.querySelector('.bvKir')) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'bvKir'; b.textContent = NOM; b.onclick = function () { och(); }; k.insertBefore(b, k.firstChild);
+  // Katta tugma. Yashiriladigan bo'limlar nomma-nom: ro'yxatda yo'q (yangi) bo'lim ochilsa tugma qoladi — adashib yashirinib qolgandan ko'ra ortiqcha turgani yaxshi.
+  var YASHIR = ['qadam', 'nazorat', 'ijro', 'topshiriq', 'devon', 'direktor', 'tashrif', 'shartnoma', 'hisobot', 'hujjat', 'taminot', 'xat', 'undiruv', 'yurist', 'sotuv'];
+  var KT = document.createElement('button'); KT.type = 'button'; KT.className = 'bvKir'; KT.textContent = NOM; KT.onclick = function () { och(); };
+  var korinadi = function (e) { return !!(e && e.getClientRects().length); };
+  function joyla() {
+    var m = document.querySelector('main') || document.body; if (KT.parentNode !== m || m.firstElementChild !== KT) m.insertBefore(KT, m.firstChild);
+    var yop = YASHIR.some(function (i) { return korinadi(g('bolim-' + i)); }); if ((KT.style.display === 'none') !== yop) KT.style.display = yop ? 'none' : '';
+    if (yop) return;
+    KT.classList.remove('bvSuz'); var r = KT.getBoundingClientRect(); if (r.width < 120 || r.height < 30 || r.left < -5 || r.right > window.innerWidth + 5) KT.classList.add('bvSuz');
   }
 
   function tugma(no, sinf, summaOl) {
@@ -131,7 +139,7 @@ function aksBank() {
   [['mjKarta', mijozda], ['karta', tolovda], ['ok', saqlangach]].forEach(function (z) {
     var k = g(z[0]); if (!k) return; var f = function () { try { z[1](k); } catch (e) { try { console.error('aksBank:', e); } catch (x) { } } };
     f(); try { new MutationObserver(f).observe(k, { childList: true, subtree: true }); } catch (e) { } });
-  ['bolim-bosh', 'bolim-xbosh', 'bolim-tolov'].forEach(function (i) { try { kirish(i); } catch (e) { } });
+  var tek = function () { try { joyla(); } catch (e) { } }; tek(); setInterval(tek, 1500); document.addEventListener('click', function () { setTimeout(tek, 60); }, true);
   window.aksBankOch = och;
 }
 

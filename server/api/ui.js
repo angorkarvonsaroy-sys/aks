@@ -3,6 +3,7 @@
 // google.script.run chaqiruvlari serverning /api/rpc ga boradi — Index.html kodi o'zgarmaydi.
 'use strict';
 const fs = require('fs');
+const crypto = require('crypto');
 const env = require('../lib/env');
 const QOSH = require('../lib/ui_qoshimcha');   // 19.12.2026: summa kataklari (100 000 000) va bron oynasida ism tavsiyasi — hamma xodimga
 const QIDIR = require('../lib/ui_qidiruv');   // 22.12.2026: umumiy qidiruv va do'kon kartasida bron telefoni
@@ -279,6 +280,11 @@ const OSON_TUGMA = kod => { let bor = false; try { bor = fs.existsSync(env.osonF
   '<style>@media print{#aks-oson-tugma{display:none!important}}</style>'; };
 // ilova talqini — Index.html boshidagi birinchi «<!-- vNN.NN» izohidan (pastki yozuvda, /api/holat da va «yangi talqin chiqdi» xabarida)
 const versiyaOl = matn => (/<!--\s*(v\d+\.\d+)/.exec(matn || '') || [])[1] || '';
+// 22.12.2026: ekranga qo'shiladigan skriptlar (tugmalar) o'zgarsa ham «yangi talqin chiqdi — Yangilash» chizig'i chiqsin. Avval faqat Index.html versiyasi solishtirilardi:
+// yangi tugma o'rnatilsa-yu ilova telefonda ochiq tursa, eski sahifa buni bilmasdi (direktor yangi tugmani topolmadi). Belgi shu matnlardan olinadi — server kodidagi boshqa o'zgarishda o'zgarmaydi.
+const BELGI = crypto.createHash('md5').update([SHIM, PWA_BOSH, QOSH.SKRIPT, QIDIR.SKRIPT, SHART.SKRIPT, BANK.SKRIPT].join('\n')).digest('hex').slice(0, 4);
+const talqinOl = matn => { const v = versiyaOl(matn); return v && v + '-' + BELGI; };
+const tolovBor = u => !!(u.admin || (u.huquq || []).some(h => ['admin', 'tolov'].includes(String(h).trim())));
 function sahifa(user, kod, bilet) {
   const matn = indexMatn();
   if (!matn) return null;
@@ -296,8 +302,8 @@ function sahifa(user, kod, bilet) {
     console.warn('Index.html: noma\'lum shablon ifodasi:', ifoda.slice(0, 80));
     return '';
   });
-  html = html.replace(/<head>/i, '<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">' + PWA_BOSH + SHIM.replace('__AKS_V__', qiymat.versiya));
-  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + QIDIR.SKRIPT + SHART.SKRIPT + BANK.SKRIPT + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar)
+  html = html.replace(/<head>/i, '<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">' + PWA_BOSH + SHIM.replace('__AKS_V__', talqinOl(matn)));
+  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + QIDIR.SKRIPT + SHART.SKRIPT + (tolovBor(user) ? BANK.SKRIPT : '') + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar); BANK — faqat «tolov» huquqi borga
   if (user.admin) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, OSON_TUGMA(kod) + HOLAT_TUGMA(kod) + '</body>');   // 03.11: faqat direktorga — 🛠 Tizim holati
   return html;
 }
@@ -305,4 +311,4 @@ function sahifa(user, kod, bilet) {
 const YOQ = '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center">' +
   '<h2>AKS TIZIM server ishlayapti</h2><p>Ilova fayli (Index.html) hali serverga yuklanmagan.</p></body></html>';
 
-module.exports = { sahifa, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => versiyaOl(indexMatn()) };
+module.exports = { sahifa, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => talqinOl(indexMatn()) };
