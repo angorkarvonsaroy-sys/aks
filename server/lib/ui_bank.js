@@ -1,6 +1,8 @@
 // AKS TIZIM — 🏦 «Bankka to'lov varag'i» tugmasi (22.12.2026, direktor so'rovi).
 // Index.html serverda qulflangan — bu skript sahifa oxiriga api/ui.js orqali qo'shiladi (ui_qoshimcha.js, ui_shartnoma.js kabi).
-//  Tugma: 1) mijoz kartasida har bir «💵 To'lov» tugmasi yonida; 2) «To'lov kiritish» da tanlangan shartnoma ostida; 3) to'lov saqlangach yashil qutida.
+//  0) BOSH SAHIFANING ENG TEPASIDA va «To'lov kiritish» bo'limi tepasida katta tugma (direktor tugmani mijoz kartasi ichidan topolmadi): bosilsa mijoz shu oynaning
+//     o'zida tanlanadi — ism, shartnoma yoki do'kon bo'yicha qidiruv; yozilmagan paytda oxirgi tuzilgan shartnomalar turadi.
+//  Tugma yana: 1) mijoz kartasida har bir «💵 To'lov» tugmasi yonida; 2) «To'lov kiritish» da tanlangan shartnoma ostida; 3) to'lov saqlangach yashil qutida.
 //  Bosilsa: summa so'raladi (o'zi 100 000 000 bo'lib ajraladi) → server PDF beradi (api/bank_varaq.js) → «Yuborish» (telefonning ulashish oynasi, Telegram) / «Yuklab olish».
 //  Faqat «tolov» huquqi borga va faqat sotuv shartnomasida (27/…). Bazaga hech narsa yozilmaydi.
 // Matnlar lotinda: ilovaning alifbo almashtirgichi (alOgir) kirillga o'zi o'giradi.
@@ -23,7 +25,11 @@ function aksBank() {
     + '#bvOyna .bvH button{width:auto;margin:0;padding:6px 12px;font-size:16px;border-color:#D0D5DD;color:#344054}'
     + '#bvOyna label{display:block;margin:14px 0 6px;font-size:14px;color:#475467}#bvSumma{width:100%;box-sizing:border-box;padding:14px 12px;font-size:22px;font-weight:bold;border:1px solid #98A2B3;border-radius:10px}'
     + '#bvM{margin-top:12px;font-size:14px;line-height:1.45}#bvM .x{color:#B42318}#bvM .t{background:#F9FAFB;border-radius:8px;padding:10px 12px;margin-top:8px}'
-    + '@media print{#bvFon{display:none!important}}';
+    + '#bvQ input{width:100%;box-sizing:border-box;padding:13px 12px;font-size:17px;border:1px solid #98A2B3;border-radius:10px}#bvQ small{color:#667085}'
+    + '#bvOyna #bvL button{text-align:left;margin:8px 0 0;padding:11px 12px;font-size:15px;font-weight:normal;line-height:1.4;border-color:#D0D5DD;color:#1D2939}'
+    + '#bvOyna button#bvB{width:auto;margin:8px 0 0;padding:7px 12px;font-size:13px;font-weight:normal;border-color:#D0D5DD}'
+    + '.bvKir{display:block;width:100%;margin:0 0 14px;padding:16px;border:0;border-radius:12px;background:#0B3D2E;color:#fff;font-size:17px;font-weight:bold;cursor:pointer}'
+    + '@media print{.bvKir,#bvFon{display:none!important}}';
   document.head.appendChild(css);
 
   var H = null, SO = 0;   // H: { no, r (server javobi), fayl }
@@ -31,17 +37,20 @@ function aksBank() {
     var f = g('bvFon'); if (f) return f;
     f = document.createElement('div'); f.id = 'bvFon';
     f.innerHTML = '<div id="bvOyna" role="dialog" aria-modal="true"><div class="bvH"><b>' + NOM + '<br><span id="bvNo" style="font-size:14px;color:#667085"></span></b><button type="button" id="bvX" aria-label="Yopish">✕</button></div>'
-      + '<label for="bvSumma">Bankka topshiriladigan summa, so\'m</label><input id="bvSumma" inputmode="numeric" autocomplete="off" placeholder="0">'
-      + '<div id="bvM"></div><button type="button" class="bvA" id="bvT">PDF tayyorlash</button><button type="button" class="bvA" id="bvY">📤 Yuborish (Telegram)</button><button type="button" id="bvO">⬇ Yuklab olish</button></div>';
+      + '<div id="bvQ"><label for="bvI">Kim uchun? Ism, shartnoma yoki do\'kon</label><input id="bvI" autocomplete="off" placeholder="Masalan: Karimov"><div id="bvL"></div></div>'
+      + '<div id="bvS"><button type="button" id="bvB">‹ Boshqa mijoz</button><label for="bvSumma">Bankka topshiriladigan summa, so\'m</label><input id="bvSumma" inputmode="numeric" autocomplete="off" placeholder="0">'
+      + '<div id="bvM"></div><button type="button" class="bvA" id="bvT">PDF tayyorlash</button><button type="button" class="bvA" id="bvY">📤 Yuborish (Telegram)</button><button type="button" id="bvO">⬇ Yuklab olish</button></div></div>';
     document.body.appendChild(f);
     f.addEventListener('mousedown', function (e) { if (e.target === f) yop(); });
     g('bvX').onclick = yop; g('bvT').onclick = tayyorla; g('bvY').onclick = yubor; g('bvO').onclick = yukla;
+    g('bvB').onclick = function () { och(); }; g('bvI').addEventListener('input', royxat);
     var i = g('bvSumma');
     i.addEventListener('input', function () {   // o'ngdan sanalgan raqamlar soni bo'yicha kursor joyida qoladi
       var o = i.value.slice(i.selectionStart).replace(/\D/g, '').length, v = pulM(i.value); if (v !== i.value) i.value = v;
       var k = v.length; while (k > 0 && v.slice(k).replace(/\D/g, '').length < o) k--; try { i.setSelectionRange(k, k); } catch (e) { }
       if (H) { H.r = null; H.fayl = null; SO++; } holat(); });
     i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tayyorla(); } else if (e.key === 'Escape') yop(); });
+    g('bvI').addEventListener('keydown', function (e) { if (e.key === 'Escape') yop(); });
     return f;
   }
   function yop() { SO++; H = null; var f = g('bvFon'); if (f) f.style.display = 'none'; }
@@ -72,7 +81,34 @@ function aksBank() {
   function yukla() {
     var f = fayl(); if (!f) return; var a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
   }
-  function och(no, summa) { oynaYasa(); SO++; H = { no: no, r: null, fayl: null }; g('bvNo').textContent = no; g('bvSumma').value = pulM(summa || ''); holat(); g('bvFon').style.display = 'flex'; g('bvSumma').focus(); }
+  // och('27/…', summa) — shartnoma ma'lum; och() — avval mijoz tanlanadi (tanlasa — nomi bilan)
+  function och(no, summa, nomi) {
+    oynaYasa(); SO++; H = no ? { no: no, r: null, fayl: null } : null; g('bvNo').textContent = no ? no + (nomi ? ' · ' + nomi : '') : '';
+    g('bvQ').style.display = no ? 'none' : ''; g('bvS').style.display = no ? '' : 'none'; g('bvB').style.display = nomi ? '' : 'none'; g('bvFon').style.display = 'flex'; g('bvOyna').scrollTop = 0;
+    if (no) { g('bvSumma').value = pulM(summa || ''); holat(); g('bvSumma').focus(); return; }
+    g('bvI').value = ''; royxat(); yukLR();
+  }
+  var LR = null, LX = '';   // sotuv shartnomalari (server: shartnomalar — faqat shu xodimga ko'rinadiganlari)
+  function yukLR() {
+    LX = ''; google.script.run.withSuccessHandler(function (r) { LR = r || []; if (!H) royxat(); })
+      .withFailureHandler(function (e) { LX = e && e.message ? e.message : String(e); if (!H) royxat(); }).shartnomalar(ol(function () { return KOD; }, ''));
+  }
+  var oddiy = function (t) { return ol(function () { return lat(String(t || '')); }, String(t || '').toLowerCase()); };
+  function royxat() {
+    var n = g('bvL'), q = oddiy(g('bvI').value), L = LR; n.innerHTML = '';
+    var yoz = function (m) { var d = document.createElement('small'); d.style.cssText = 'display:block;margin-top:10px'; d.textContent = m; n.appendChild(d); };
+    if (!L) { yoz(LX || 'Yuklanmoqda…'); return; }
+    var raq = function (x) { return Number(String(x.no).split('/')[1]) || 0; };
+    L = L.filter(function (x) { return /^27\//.test(x.no) && x.fish && !/bekor/i.test(x.holati || ''); });
+    if (q) L = L.filter(function (x) { var h = oddiy(x.no + ' ' + x.fish + ' ' + x.dokon); return q.split(' ').every(function (s) { return h.indexOf(s) >= 0; }); });
+    L = L.sort(function (a, b) { return raq(b) - raq(a); }).slice(0, q ? 12 : 5);
+    yoz(!L.length ? 'Topilmadi. Familiyasini yoki shartnoma raqamini yozib ko\'ring.' : q ? 'Mijozni bosing:' : 'Oxirgi shartnomalar:');
+    L.forEach(function (x) { var b = document.createElement('button'), f = document.createElement('b'), k = document.createElement('div'); b.type = 'button'; f.textContent = x.fish; k.textContent = x.no + ' · ' + x.dokon; k.style.color = '#667085';
+      b.setAttribute('data-bv', x.no); b.appendChild(f); b.appendChild(k); b.onclick = function () { och(x.no, '', x.fish); }; n.appendChild(b); });
+  }
+  function kirish(id) {   // bo'limning eng tepasiga katta tugma
+    var k = g(id); if (!k || k.querySelector('.bvKir')) return; var b = document.createElement('button'); b.type = 'button'; b.className = 'bvKir'; b.textContent = NOM; b.onclick = function () { och(); }; k.insertBefore(b, k.firstChild);
+  }
 
   function tugma(no, sinf, summaOl) {
     var b = document.createElement('button'); b.type = 'button'; b.className = sinf; b.setAttribute('data-aks-bank', no); b.textContent = NOM;
@@ -95,6 +131,7 @@ function aksBank() {
   [['mjKarta', mijozda], ['karta', tolovda], ['ok', saqlangach]].forEach(function (z) {
     var k = g(z[0]); if (!k) return; var f = function () { try { z[1](k); } catch (e) { try { console.error('aksBank:', e); } catch (x) { } } };
     f(); try { new MutationObserver(f).observe(k, { childList: true, subtree: true }); } catch (e) { } });
+  ['bolim-bosh', 'bolim-xbosh', 'bolim-tolov'].forEach(function (i) { try { kirish(i); } catch (e) { } });
   window.aksBankOch = och;
 }
 
