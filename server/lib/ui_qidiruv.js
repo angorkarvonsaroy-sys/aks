@@ -3,6 +3,7 @@
 //  1) Tepadagi qidiruv katagi (#qidI) endi hamma joydan topadi: bron, Ташриф, taklif, mijoz. Yozilishi bilan tagida ro'yxat chiqadi.
 //     Katak yashirin turgan xodimda (mijozlarga ruxsati yo'q) ochiladi; eski ko'rinishda (kompyuter rejimi yo'q) — menyu tagiga qo'yiladi.
 //  2) «Mijozlar» bo'limida: bazada yo'q, lekin bron yoki Ташрифда bor odam ro'yxat tagida chiqadi. «Tashrif» bo'limida — hamma kunlar bo'yicha qidiruv katagi.
+//  4) «Ташриф» formasida «O‘» belgisi (telefon klaviaturasi) ismni rad ettirmaydi.
 //  3) Do'kon kartasida «Бронда» satri tagida telefon (server faqat ruxsati bor xodimga yuboradi — api/sotuv.js).
 // Matnlar lotinda: ilovaning o'z alifbo almashtirgichi (alOgir) kirillga o'zi o'giradi. Server: api/odam_qidir.js · odamQidir.
 'use strict';
@@ -34,6 +35,8 @@ function aksQidiruv() {
     + '.aqXabar{padding:14px 0;color:#667085;line-height:1.5}.aqXabar.x{color:#B42318}'
     + '#aqQator{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid #E4E7EC;padding:8px 12px}#aqQator input{flex:1;min-width:0;padding:10px 12px;font-size:16px}'
     + '#aqMijoz,#aqTashrifN{padding:0 2px}#aqMijoz:not(:empty){margin-top:14px;border-top:1px solid #EAECF0}'
+    // telefonda sarlavha ikki qatorga bo'linadi: qidiruv va tugmalar tepada, «Bugun / Hafta / Oy» tagida. Avval hammasi bir qatorga siqilib, katakdan faqat 🔍 qolardi (22.12.2026, direktor rasmi)
+    + '@media(max-width:640px){body.yangi header{flex-wrap:wrap!important}body.yangi #qid{flex:1 1 130px!important;min-width:130px!important}body.yangi #qid input{min-width:0}body.yangi #bdavr{flex:1 0 100%;order:9}}'
     + '@media print{#aqPanel,#aqQator{display:none!important}}';
   document.head.appendChild(css);
 
@@ -153,7 +156,15 @@ function aksQidiruv() {
     window.dkKartaChiz.aksTel = 1;
   }
 
+  // ---------------- 4) «Ташриф» formasidagi ism tekshiruvi: telefon klaviaturasi «O‘» ni boshqa belgi (U+2018) bilan yozadi — oddiy «'» ga keltiriladi (serverda: kassa.js belgiTog)
+  function ismUla() {
+    var asl = window.ismXato; if (typeof asl !== 'function' || asl.aksBelgi) return;
+    window.ismXato = function (s) { return asl.call(this, String(s == null ? '' : s).replace(/[\u2018\u201B\u02B9\u02BD\u02C8\u00B4\u2032\uFF07]/g, "'")); };
+    window.ismXato.aksBelgi = 1;
+  }
+
   try { kartaUla(); } catch (e) { }
+  try { ismUla(); } catch (e) { }
   if (!RUX) return;
   [tepaKatak, mijozlarda, tashrifda].forEach(function (f) { try { f(); } catch (e) { console.error('aksQidiruv:', e); } });
 }

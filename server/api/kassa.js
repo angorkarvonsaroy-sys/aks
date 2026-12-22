@@ -199,7 +199,7 @@ async function tashrifSaqlash(args) {
   const tel = telNorm(d.tel);
   let xato = telTekshir(tel); if (xato) throw new S.Xato(xato);
   if ((await xodimTellari()).indexOf(tel) >= 0) throw new S.Xato('Bu — xodimning telefon raqami.');
-  const fish = String(d.fish || '').replace(/\s+/g, ' ').trim();
+  const fish = belgiTog(d.fish).replace(/\s+/g, ' ').trim();
   xato = ismTekshir(fish); if (xato) throw new S.Xato(xato);
   const maqsad = String(d.maqsad || '');
   if (MAQSADLAR.indexOf(maqsad) < 0) throw new S.Xato(turi === 'Telefon' ? 'Qaysi masalada qo\'ng\'iroq qilganini tanlang.' : 'Tashrif maqsadini tanlang.');
