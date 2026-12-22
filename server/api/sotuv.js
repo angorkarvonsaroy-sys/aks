@@ -708,11 +708,47 @@ async function sotuvBronAmal(args) {
   }
   const holat = amal === 'shartnoma' ? 'Shartnoma' : 'Bekor';
   if (amal === 'bekor' && izoh.length < 3) throw new S.Xato('Бекор қилиш сабабини ёзинг.');
-  await G.yoz(env.aksBazaId, [{ varaq: BR_VARAQ, katak: 'G' + z.qator, qiymat: [[holat]] },
-    { varaq: BR_VARAQ, katak: 'M' + z.qator, qiymat: [[izoh + (izoh ? ' · ' : '') + u.fish]] }], env.googleKey);
-  await G.sanaYoz(env.aksBazaId, [{ varaq: BR_VARAQ, qator: z.qator, ustun: 12, iso: hozirIso(), naqsh: 'auto' }], env.googleKey);
+  await bronYopYoz([z], holat, () => izoh + (izoh ? ' · ' : '') + u.fish);
   await yangila([BR_VARAQ]);
   return { ok: true, holati: holat };
+}
+// Bron(lar)ni yopish yozuvi — «✅ Шартнома тузилди» / «Бекор» tugmasi ham, tizimning o'zi ham shundan yozadi: G holati, M yakun izohi, L vaqt.
+async function bronYopYoz(L, holat, izohi) {
+  const yoz = []; L.forEach(z => yoz.push({ varaq: BR_VARAQ, katak: 'G' + z.qator, qiymat: [[holat]] }, { varaq: BR_VARAQ, katak: 'M' + z.qator, qiymat: [[izohi(z)]] }));
+  await G.yoz(env.aksBazaId, yoz, env.googleKey);
+  await G.sanaYoz(env.aksBazaId, L.map(z => ({ varaq: BR_VARAQ, qator: z.qator, ustun: 12, iso: hozirIso(), naqsh: 'auto' })), env.googleKey);
+}
+
+// ------------------------------------------------------------------ 🔒→✅ SOTILGAN DO'KON BRONI O'ZI YOPILADI (22.12.2026, direktor: «Bronni o'zi yopsin»)
+// Avval shartnoma saqlansa ham bron «Faol» bo'lib qolardi — «✅ Шартнома тузилди» ni alohida bosish kerak edi, unutilardi.
+// Bron kimniki bo'lishidan qat'i nazar yopiladi (do'konni boshqa odam olgan bo'lsa ham). Sotilmagan do'kon broniga tegilmaydi.
+const bronDk = v => JF.asosiy(s(v).trim().toUpperCase());   // juft do'kon — bitta butun
+const bronFaolmi = z => s(z.Holati).trim() === 'Faol';
+//  1) shartnoma saqlangach (api/shartnoma_yoz.js) — fonda: xodim kutmaydi, bron yopilmasa ham shartnomaga ta'sir qilmaydi (keyin 2-qism yopadi)
+async function bronShartnomaYop(dokon, shNo, kim) {
+  if (!(await serverda())) return [];
+  const dk = bronDk(dokon); if (!dk || !s(shNo).trim()) return [];
+  const L = (await brYangi()).filter(z => bronFaolmi(z) && bronDk(z.Dokon_ID) === dk); if (!L.length) return [];
+  await bronYopYoz(L, 'Shartnoma', () => 'Шартнома ' + s(shNo).trim() + ' · ' + s(kim).trim());
+  await yangila([BR_VARAQ]);
+  return L.map(z => s(z.Bron_ID).trim());
+}
+function bronShartnomaFon(dokon, shNo, kim) { bronShartnomaYop(dokon, shNo, kim).catch(e => console.error('bronShartnomaYop (fon):', e.message)); }
+//  2) har soatda (lib/vaqt.js bron_yop) — ochiq qolgan bron: do'kon hozir sotilgan va shartnomasi bron kunida yoki undan keyin tuzilgan bo'lsa
+async function bronSotilganYop(opt) {
+  const quruq = !!(opt && opt.quruq);
+  if (!quruq && !(await serverda())) return { soni: 0, ochiq: true };
+  const B = (await bronRoyxat(V.bugun())).filter(z => z.holati === 'Faol' || z.holati === 'Muddati o\'tdi'); if (!B.length) return { soni: 0 };
+  const [DK, SH] = await Promise.all([V.qatorlar('01_Dokonlar'), V.qatorlar('03_Sotuv_shartnomalar')]);
+  const sotuv = {}; DK.forEach(({ x }) => { const no = s(x[17]).trim(); if (no) sotuv[bronDk(x[0])] = no; });
+  const sh = {}; SH.forEach(({ x }) => { const no = s(x[0]).trim(); if (no) sh[no] = { dk: bronDk(x[5]), sana: stIso(x[2]), holat: s(x[13]).trim() }; });
+  const no = z => { const n = sotuv[bronDk(z.dokon)], k = n && sh[n]; return k && k.dk === bronDk(z.dokon) && k.holat !== 'Bekor qilindi' && k.sana && z.sana && k.sana >= z.sana ? n : ''; };
+  const kerak = {}; B.forEach(z => { const n = no(z); if (n) kerak[z.id] = n; });
+  const idlar = Object.keys(kerak); if (!idlar.length || quruq) return { soni: idlar.length, bronlar: idlar };
+  const L = (await brYangi()).filter(z => bronFaolmi(z) && kerak[s(z.Bron_ID)]); if (!L.length) return { soni: 0 };   // Google'dan yangi: shu orada yopilgan bo'lishi mumkin
+  await bronYopYoz(L, 'Shartnoma', z => 'Шартнома ' + kerak[s(z.Bron_ID)] + ' · тизим ёпди');
+  await yangila([BR_VARAQ]);
+  return { soni: L.length, bronlar: L.map(z => s(z.Bron_ID)) };
 }
 
 // ------------------------------------------------------------------ 🏠 ROLGA QARAB BOSH SAHIFA (19.11.2026, direktor qarori)
@@ -801,5 +837,5 @@ function sotuvBosh(u, bugun, boshliqmi) {
 }
 
 module.exports = { sotuvKarta, sotuvNarx, sotuvTanlov, sotuvPrays, sotuvBoshlang, sotuvNatija, sotuvBron, sotuvBronAmal, sotuvRejaYoz, sotuvTaklif };
-module.exports._ichki = { dokonKartaBormi, bronTelBormi, taklifRoyxat, tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
+module.exports._ichki = { bronShartnomaYop, bronShartnomaFon, bronSotilganYop, dokonKartaBormi, bronTelBormi, taklifRoyxat, tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
   ST_NATIJA, ST_SABAB, ST_MAQSAD, ST_KUN, ST_BOSH, stXodim, natNomi, natYopiq, stDmy };

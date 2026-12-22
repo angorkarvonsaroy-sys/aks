@@ -29,6 +29,7 @@
 //   skan_naz     — skanNazTekshir_ (har 10 daqiqada; eski tgTugmaPoll ichida edi): lib/tg_ishlar.js — yangi shartnoma skanlari yurist/direktorga (ixtiyoriy nazorat).
 //   tq_kechki    — tqKechki_ (20:05; eski tgTugmaPoll ichida edi): lib/tg_ishlar.js — direktorga «⚖ Yurist bugun» xulosasi.
 //   mijoz_eslatma — (10:00, 10.11.2026 yangi): lib/mijoz_bot.js — mijozlar botiga ulangan mijozlarga to'lov eslatmalari (TG_MIJOZ_TOKEN bo'lmasa hech narsa qilmaydi).
+//   bron_yop — (har soatda, 22.12.2026 yangi): api/sotuv.js bronSotilganYop — sotilgan do'konda ochiq qolgan bron «Shartnoma» deb yopiladi.
 //   baza_solishtir — (03:00, 01.11.2026 yangi): lib/baza_kunlik.js — «baza» ni ko'zgudan quradi va har qatorni Google hisobi bilan solishtiradi;
 //                    farq yoki to'xtash bo'lsa — direktorga Telegram, bo'lmasa jim (baza ko'chirishi 2a-bosqichi).
 'use strict';
@@ -165,6 +166,7 @@ const ISHLAR = [
     ish: (kod, opt) => require('./mijoz_bot').eslatma(kod, opt) },
   { nom: 'holat_skan', fn: 'holatSkan', tavsif: '✅ «Shartnoma olmagan» + imzolangan skan → «Aktiv» (06.11.2026 qarori)', har: 'kun:06:40', eski: 'yo\'q — yangi ish (06.11)',
     ish: (kod, opt) => require('./holat_skan').tuzat({ quruq: !!(opt && opt.quruq) }).then(r => ({ soni: (r.L || []).length, shartnomalar: (r.L || []).map(x => x.no), band: !!r.band })) },
+  { nom: 'bron_yop', fn: 'bronSotilganYop', tavsif: '🔒 Sotilgan do\'konning ochiq qolgan broni yopiladi (22.12.2026 qarori)', har: 'daq:60', eski: 'yo\'q — yangi ish (22.12)', ish: (kod, opt) => require('../api/sotuv')._ichki.bronSotilganYop(opt) },
   { nom: 'server_nusxa', fn: 'serverNusxa', tavsif: '🗄 Server fayllari «SERVER NUSXA» ga — uzilib qolsa davom ettirish (serverNusxa)', har: 'daq:60', eski: 'yo\'q — yangi ish (03.11)', ish: (kod, opt) => require('./arxiv').nusxaKerak(kod, opt) },
   { nom: 'skan_naz', fn: 'skanNazTekshir', tavsif: '🗂 Yangi shartnoma skanlari — ixtiyoriy nazorat (skanNazTekshir_)', har: 'daq:10', eski: 'tgTugmaPoll ichida — har 10 daqiqada', ish: (kod, opt) => require('./tg_ishlar').skanNaz(kod, opt) },
   { nom: 'tq_kechki', fn: 'tqKechki', tavsif: '⚖ Direktorga «Yurist bugun» xulosasi (tqKechki_)', har: 'kun:20:05', eski: 'tgTugmaPoll ichida — har kuni 20:05', ish: (kod, opt) => require('./tg_ishlar').tqKechki(kod, opt) },

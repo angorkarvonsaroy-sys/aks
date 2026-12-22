@@ -263,6 +263,7 @@ async function shartnomaSaqlash(args) {
     try { return await shartnomaYoz(T03, T03b, u, d, mid, dr2, h); } catch (e) { if (e.yozilmadi) { yoq = true; return null; } throw e; }
   });
   if (yoq) return eskiTizim('shartnomaSaqlash', u, [d0]);
+  try { require('./sotuv')._ichki.bronShartnomaFon(d.dokonId, w.no, u.fish); } catch (e) { console.error('bron yopish:', e.message); }   // 22.12.2026 (direktor): do'kon broni o'zi yopiladi
   await TQ.ishlatildi(ruxsat, w.no);
   const ogoh = await ijaradaSotildi(u, d, dr, mid, w.no);
   const ogohTq = taqiqda ? await taqiqdaSotildi(u, d, mid, w.no) : '';
