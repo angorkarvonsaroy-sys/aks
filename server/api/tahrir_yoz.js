@@ -131,7 +131,7 @@ async function tahrirQollash(kim, no, d, usul, o = {}) {
   const r = m.r;
   const joriy = { fish: r[2], tel: r[4], tel2: r[5], pasport: r[6], psana: sanaNorm(r[9]) || r[9], pmuddat: sanaNorm(r[10]) || r[10], jshshir: r[11], mv: r[13], mt: r[14], mfy: r[15], kocha: r[16], uy: r[17], xon: r[18] };
   const yangi = {};
-  if (d.fish !== undefined) { const f = S1(d.fish).toUpperCase(); const xt = K.ismTekshir(f, true, !/^direktor/.test(s(usul))); if (xt) throw new S.Xato(xt); yangi.fish = f; }   // 3 so'z + lotin shart (direktor istisno)
+  if (d.fish !== undefined) { const f = S1(K.belgiTog(d.fish)).toUpperCase(); const xt = K.ismTekshir(f, true, !/^direktor/.test(s(usul))); if (xt) throw new S.Xato(xt); yangi.fish = f; }   // 3 so'z + lotin shart (direktor istisno)
   if (d.tel !== undefined) { const t = K.telNorm(d.tel); const xt = K.telTekshir(t); if (xt) throw new S.Xato(xt); yangi.tel = K.telFmt(t); }
   if (d.tel2 !== undefined) { const t = K.telNorm(d.tel2); if (t && K.telTekshir(t)) throw new S.Xato('2-telefon noto\'g\'ri: ' + K.telTekshir(t)); yangi.tel2 = t ? K.telFmt(t) : ''; }
   if (d.pasport !== undefined) { const p = S1(d.pasport).toUpperCase().replace(/\s/g, ''); if (!/^[A-Z]{2}\d{7}$/.test(p)) throw new S.Xato('Pasport AB1234567 ko\'rinishida bo\'lishi kerak.'); yangi.pasport = p; }

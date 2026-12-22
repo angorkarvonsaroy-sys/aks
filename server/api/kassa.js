@@ -60,15 +60,18 @@ function telTekshir(d) {
   if (/^(\d)\1+$/.test(d.slice(2))) return 'Telefon raqami soxta ko\'rinadi.';
   return '';
 }
+// 22.12.2026: telefon klaviaturasi «O‘» ni U+2018 bilan yozadi — ro'yxatda yo'q edi va «O‘G'LI» o'tmasdi (direktor, 2 ta rasm).
+// Barcha tutuq belgilari bitta oddiy «'» ga keltiriladi, ko'rinmas belgilar olib tashlanadi.
+function belgiTog(v) { return String(v == null ? '' : v).replace(/[\u200B-\u200F\u2060\uFEFF]/g, '').replace(/[\u2018\u2019\u201A\u201B\u02B9-\u02BD\u02C8\u02CA\u02CB\u0060\u00B4\u2032\u2035\uFF07]/g, "'"); }
 function ismTekshir(fish, toliq, lotin) {
-  const t = String(fish || '').replace(/\s+/g, ' ').trim();
+  const t = belgiTog(fish || '').replace(/\s+/g, ' ').trim();
   const soz = t.split(' ');
   if (lotin && /[Ѐ-ӿ]/.test(t)) return 'F.I.Sh. ni PASPORTDAGIDEK LOTIN harflarida yozing (kirill harflari bor). Chet el pasporti bo\'lsa — direktor kiritadi.';
   if (soz.length < 2) return 'Familiya va ismni to\'liq yozing (kamida 2 so\'z).';
   if (toliq && soz.length < 3) return 'F.I.Sh. ni pasportdagidek TO\'LIQ yozing: familiya, ism va otasining ismi (kamida 3 so\'z). Hozir ' + soz.length + ' so\'z.';
   const unli = /[aeiouyаеёиоуыэюяўAEIOUYАЕЁИОУЫЭЮЯЎ]/;
   for (const w of soz) {
-    const toza = w.replace(/[ʻʼ'`’\-.]/g, '');
+    const toza = belgiTog(w).replace(/['\-.]/g, '');
     if (!/^[A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ]+$/.test(toza)) return 'Ismda faqat harflar bo\'lishi kerak: «' + w + '»';
     if (toza.length < 2) return 'Juda qisqa so\'z: «' + w + '» — to\'liq yozing.';
     if (toza.length >= 3 && !unli.test(toza)) return 'Tushunarsiz so\'z: «' + w + '» — haqiqiy ism yozing.';
@@ -362,4 +365,4 @@ async function tolovMaqsad([kodSes, d]) {
 }
 
 module.exports = { tashrifTekshir, bugungiTashriflar, tashrifSaqlash, tolovSaqlash, tolovMaqsad };
-module.exports._ichki = { maqsadDavr, oyDavr, jurnalHolat, jurnalQator, jurnalFormat, matnBelgi, hozirDmyHms, F05, F01b, T05, T01b, telNorm, telFmt, telTekshir, ismTekshir, Q01b, turiOf, ustunQTayyor };
+module.exports._ichki = { maqsadDavr, oyDavr, jurnalHolat, jurnalQator, jurnalFormat, matnBelgi, hozirDmyHms, F05, F01b, T05, T01b, telNorm, telFmt, telTekshir, ismTekshir, belgiTog, Q01b, turiOf, ustunQTayyor };

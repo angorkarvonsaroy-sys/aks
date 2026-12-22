@@ -107,7 +107,7 @@ async function tashrifAvto(sanaIso, mid, maqsad, kim, izoh) {
 
 // ------------------------------------------------------------------ 👤 mijoz
 async function mijozTekshir(u, d) {
-  const fish = s(d.fish).replace(/\s+/g, ' ').trim().toUpperCase();
+  const fish = K.belgiTog(d.fish).replace(/\s+/g, ' ').trim().toUpperCase();
   let xato = K.ismTekshir(fish, true, !u.admin); if (xato) throw new S.Xato(xato);
   const tel = K.telNorm(d.tel); xato = K.telTekshir(tel); if (xato) throw new S.Xato(xato);
   const tel2 = K.telNorm(d.tel2); if (tel2 && K.telTekshir(tel2)) throw new S.Xato('2-telefon noto\'g\'ri.');
