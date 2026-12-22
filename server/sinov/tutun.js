@@ -128,6 +128,9 @@ async function amallar() {
       if (fn === 'qadamBoshlang' && r && Array.isArray(r.navbat)) for (const m of r.navbat.slice(0, 3)) if (m && m.no) await chaqir('qadamMijoz', [kodSes, m.no], rolNomi);
       if (fn === 'undBoshlang' && r && Array.isArray(r.royxat)) for (const m of r.royxat.slice(0, 2)) if (m && m.no) await chaqir('undMijoz', [kodSes, m.no], rolNomi);
     }
+    // 22.12.2026: umumiy qidiruv — jonli jadvaldagi hamma yozuv ustidan yuradi (ism va telefon bo'yicha); do'kon kartasi — bron telefoni qoidasi
+    await chaqir('odamQidir', [kodSes, 'karimov'], rolNomi); await chaqir('odamQidir', [kodSes, '9012'], rolNomi);
+    await chaqir('sotuvKarta', [kodSes, 'F-1-15'], rolNomi);
   }
   U = null;
 }
