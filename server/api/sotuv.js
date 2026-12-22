@@ -719,6 +719,16 @@ async function bronYopYoz(L, holat, izohi) {
   await G.sanaYoz(env.aksBazaId, L.map(z => ({ varaq: BR_VARAQ, qator: z.qator, ustun: 12, iso: hozirIso(), naqsh: 'auto' })), env.googleKey);
 }
 
+// 🔒 Shartnoma oynasi uchun: do'konlarning ochiq bronlari (muddati o'tgani ham — pul olingan bo'lishi mumkin). { 'F-1-15': [bron…] }
+// pul — izohida pul yozilganmi («2 млн заклад»): bronda alohida summa katagi yo'q, pul faqat izohda qoladi va to'lovlarga o'zi tushmaydi.
+const bronPulmi = v => /\d[\d\s.,]*\s*(mln|млн|mil+ion|мил+ион|ming|минг)|zakla[dt]|закла[дт]/i.test(s(v));
+async function bronOchiqlar() {
+  const M = {};
+  (await bronRoyxat(V.bugun())).forEach(z => { if (z.holati !== 'Faol' && z.holati !== 'Muddati o\'tdi') return;
+    const k = JF.asosiy(s(z.dokon).trim().toUpperCase()); (M[k] = M[k] || []).push(Object.assign({ pul: bronPulmi(z.izoh) }, z)); });
+  return M;
+}
+
 // ------------------------------------------------------------------ 🔒→✅ SOTILGAN DO'KON BRONI O'ZI YOPILADI (22.12.2026, direktor: «Bronni o'zi yopsin»)
 // Avval shartnoma saqlansa ham bron «Faol» bo'lib qolardi — «✅ Шартнома тузилди» ni alohida bosish kerak edi, unutilardi.
 // Bron kimniki bo'lishidan qat'i nazar yopiladi (do'konni boshqa odam olgan bo'lsa ham). Sotilmagan do'kon broniga tegilmaydi.
@@ -837,5 +847,5 @@ function sotuvBosh(u, bugun, boshliqmi) {
 }
 
 module.exports = { sotuvKarta, sotuvNarx, sotuvTanlov, sotuvPrays, sotuvBoshlang, sotuvNatija, sotuvBron, sotuvBronAmal, sotuvRejaYoz, sotuvTaklif };
-module.exports._ichki = { bronShartnomaYop, bronShartnomaFon, bronSotilganYop, dokonKartaBormi, bronTelBormi, taklifRoyxat, tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
+module.exports._ichki = { bronOchiqlar, bronPulmi, bronShartnomaYop, bronShartnomaFon, bronSotilganYop, dokonKartaBormi, bronTelBormi, taklifRoyxat, tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
   ST_NATIJA, ST_SABAB, ST_MAQSAD, ST_KUN, ST_BOSH, stXodim, natNomi, natYopiq, stDmy };

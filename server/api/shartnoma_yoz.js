@@ -128,6 +128,7 @@ async function mijozTekshir(u, d) {
   }
   const ps = d.psana ? ds(d.psana) : '';
   const pm = d.pmuddat ? ds(d.pmuddat) : '';
+  if (d.psana && d.psana > V.bugun()) throw new S.Xato('Pasport berilgan sana kelajakda — tekshiring.');
   if (d.pmuddat && d.pmuddat < V.bugun()) throw new S.Xato('Pasport muddati tugagan — yangi pasport kerak.');
   return { fish, tel, tel2, pas, jsh, ps, pm, jshOgoh };
 }
@@ -163,6 +164,24 @@ async function dokon(id) {
 }
 
 // ------------------------------------------------------------------ 📝 sotuv shartnomasi
+// 22.12.2026: bir-biriga zid yoki bo'lishi mumkin bo'lmagan shart saqlanmaydi (27/370 «Муддатли» turida 0 oy bilan saqlangan edi — boshqa shablon chiqadi).
+// Faqat aniq xatolar: kim nima qila olishi, narx va oldingi sanalar cheklanmaydi.
+function shartTekshir(d) {
+  const SN = /^\d{4}-\d{2}-\d{2}$/, kun = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+  const butun = (v, a, b) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b; };
+  const sana = s(d.sana);
+  if (!SN.test(sana) || isNaN(kun(sana, sana))) throw new S.Xato('Shartnoma sanasi noto\'g\'ri.');
+  if (kun(V.bugun(), sana) > 31 || sana < '2020-01-01') throw new S.Xato('Shartnoma sanasi noto\'g\'ri ko\'rinadi: ' + ds(sana) + '. Yilini tekshiring.');
+  if (S_(d.oy) === '' || !butun(d.oy, 0, 120)) throw new S.Xato('Muddatli to\'lov oyini yozing (100% to\'lov bo\'lsa — 0).');
+  if (S_(d.bkun) !== '' && !butun(d.bkun, 0, 365)) throw new S.Xato('Boshlang\'ich to\'lov muddati (kun) noto\'g\'ri.');
+  const oy = Number(d.oy);
+  if (/100\s*%/.test(d.turi) !== (oy === 0)) throw new S.Xato(oy === 0 ? 'Muddat 0 oy, lekin shartnoma turi «Муддатли тўлов». Turini «100% тўлов» qiling yoki oyni yozing.' : 'Shartnoma turi «100% тўлов», lekin muddat ' + oy + ' oy. Turini «Муддатли тўлов» qiling yoki oyni 0 qiling.');
+  if (oy > 0) {
+    if (!butun(d.tkun, 1, 31)) throw new S.Xato('Har oyning to\'lov kuni 1 dan 31 gacha bo\'lishi kerak.');
+    const b = s(d.birinchi); if (!SN.test(b) || isNaN(kun(b, b))) throw new S.Xato('Birinchi oylik sanasi kiritilmagan.');
+    if (kun(sana, b) < 0 || kun(sana, b) > 366) throw new S.Xato('Birinchi oylik sanasi (' + ds(b) + ') shartnoma sanasiga (' + ds(sana) + ') to\'g\'ri kelmaydi — tekshiring.');
+  }
+}
 async function shartnomaTekshir(kodSes, d) {
   const mid = Number(d.mijozId); if (!mid) throw new S.Xato('Mijoz tanlanmagan.');
   if (SHARTNOMA_TURLARI.indexOf(d.turi) < 0) throw new S.Xato('Shartnoma turini tanlang.');
@@ -171,7 +190,13 @@ async function shartnomaTekshir(kodSes, d) {
   if (JF.juftmi(d.dokonId)) d.dokonId = JF.asosiy(d.dokonId);
   const dr = await dokon(d.dokonId);
   if (!dr) throw new S.Xato('Do\'kon topilmadi.');
-  if (dr[17] || s(dr[18]) !== 'SOTILMAGAN') throw new S.Xato('Bu do\'kon allaqachon sotilgan (' + dr[17] + ').');
+  if (dr[17] || s(dr[18]) !== 'SOTILMAGAN') {
+    // 22.12.2026: saqlangan-u, javob telefonga yetib kelmagan (internet uzildi) — xodim qayta bosadi: «sotilgan» emas, «allaqachon saqlangan» deyiladi
+    let bor = false; try { const z = (await V.qatorlar(T03)).find(q => S_(q.x[0]) === S_(dr[17])); bor = !!z && Number(z.x[4]) === mid && V.iso(z.x[2]) === s(d.sana); } catch (e) { }
+    if (bor) throw new S.Xato('Bu shartnoma allaqachon saqlangan: ' + dr[17] + ' (shu mijoz, shu do\'kon). Qayta saqlash kerak emas.');
+    throw new S.Xato('Bu do\'kon allaqachon sotilgan (' + dr[17] + ').');
+  }
+  shartTekshir(d);
   d.maydon = Number(dr[5]); d.baza = Number(dr[6]);
   if (JF.juftmi(d.dokonId)) {
     const ik = JF.ikkinchi(d.dokonId), dj = await dokon(ik);
@@ -181,6 +206,10 @@ async function shartnomaTekshir(kodSes, d) {
     d.juft = ik;
   }
   const h = await SH.jadvalHisob([kodSes, d]);
+  // 0 oy = 100% to'lov: boshlang'ich to'lov to'liq qiymatning o'zi. Bo'sh qolsa — to'ldiriladi (avval 0 bo'lib saqlanardi), boshqa raqam bo'lsa — to'xtatiladi
+  if (Number(d.oy) === 0) { const b = Math.round(Number(d.boshl) || 0);
+    if (b && Math.abs(b - h.qiymat) > 1) throw new S.Xato('Muddat 0 oy — bu 100% to\'lov, boshlang\'ich to\'lov to\'liq qiymatga (' + h.qiymat.toLocaleString('ru-RU').replace(/[\u00a0\u202f,]/g, ' ') + ' so\'m) teng bo\'lishi kerak. Bo\'lib to\'lansa, oyni yozing.');
+    d.boshl = h.qiymat; h.foiz = 1; }
   return { mid, dr, h };
 }
 // Band raqamlar: 06k (Qayta.gs qtBandRaqamlar_ — faol loyihaning yangi raqami) va 03b da qoldiq jadvali bor raqamlar
@@ -256,6 +285,7 @@ async function shartnomaSaqlash(args) {
     const rr = TQ.tanla(L, u.fish, d.dokonId, Number(d.mijozId), V.bugun()); if (rr.holat === 'bor') ruxsat = rr.so; } catch (e) { } }
   if (!(await serverda())) return eskiTizim('shartnomaSaqlash', u, [d0]);
   const { mid, dr, h } = await shartnomaTekshir(kodSes, d);
+  const pulB = await bronPul(d.dokonId);   // saqlashdan OLDIN — keyin bron yopiladi
   let yoq = false;
   const w = await qulfBilan(async () => {
     const dr2 = await dokon(d.dokonId);   // qulf ichida qayta — shu orada boshqa xodim sotmadimi
@@ -269,7 +299,17 @@ async function shartnomaSaqlash(args) {
   const ogohTq = taqiqda ? await taqiqdaSotildi(u, d, mid, w.no) : '';
   const tsh = await tashrifAvto(d.sana, mid, 'Дўкон сотиб олиш масаласида', u.fish, 'Шартнома ' + w.no);   // v9.0
   await kut(tetik.varaqlarYangila([T03, T03b, T01]).catch(e => console.error('ko\'zgu (shartnoma):', e.message)), 15000);
-  return { ok: true, no: w.no, qiymat: h.qiymat, narx: h.narx, oylik: h.oylik, sovga: h.sovga, jadval: h.jadval, tashrif: tsh, ogoh: [ogoh, ogohTq].filter(Boolean).join(' ') };
+  return { ok: true, no: w.no, qiymat: h.qiymat, narx: h.narx, oylik: h.oylik, sovga: h.sovga, jadval: h.jadval, tashrif: tsh, ogoh: [ogoh, ogohTq, pulB].filter(Boolean).join(' ') };
+}
+// 🔒 22.12.2026: bronda olingan pul (zaklad) faqat izohda yoziladi, to'lovlarga o'zi tushmaydi — shartnoma saqlangach xodimga eslatiladi.
+// Hech narsa yozmaydi; xato tashlamaydi, 3 soniyadan ortiq kutilmaydi.
+async function bronPul(dokonId) {
+  try {
+    const M = await kut(require('./sotuv')._ichki.bronOchiqlar(), 3000);
+    const L = ((M || {})[JF.asosiy(S_(dokonId).toUpperCase())] || []).filter(b => b.pul); if (!L.length) return '';
+    return 'Bu do\'kon bronida pul yozilgan: ' + L.slice(0, 3).map(b => '«' + S_(b.izoh).slice(0, 140) + '» (' + ds(b.sana) + ')').join(', ')
+      + '. Yangi shartnomada hali birorta to\'lov yo\'q — bu pul olingan bo\'lsa, «To\'lov» bo\'limida shu shartnomaga kiriting.';
+  } catch (e) { console.error('bronPul:', e.message); return ''; }
 }
 // ⛔ 01.12.2026: TAQIQDAGI do'kon sotildi — shartnoma to'xtatilmaydi, direktorga xabar boradi. Xato tashlamaydi.
 async function taqiqdaSotildi(u, d, mid, no, tg) {
@@ -385,4 +425,4 @@ async function ijaraSaqlash(args) {
 }
 
 module.exports = { mijozSaqlash, shartnomaSaqlash, ijaraSaqlash };
-module.exports._ichki = { dokon, ijaradaSotildi, mijozTekshir, mijozYoz, shartnomaTekshir, shartnomaYoz, ijaraTekshir, ijaraYoz, tashrifAvto, bandRaqamlar, kumManba, dokon, matnBelgi, qatorlarYoz, formatla, aUstun, ogoh, F02, F03, F03b, F04, T02, T03, T03b, T04 };
+module.exports._ichki = { shartTekshir, bronPul, dokon, ijaradaSotildi, mijozTekshir, mijozYoz, shartnomaTekshir, shartnomaYoz, ijaraTekshir, ijaraYoz, tashrifAvto, bandRaqamlar, kumManba, dokon, matnBelgi, qatorlarYoz, formatla, aUstun, ogoh, F02, F03, F03b, F04, T02, T03, T03b, T04 };

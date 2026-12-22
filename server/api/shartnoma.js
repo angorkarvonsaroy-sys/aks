@@ -15,11 +15,21 @@ const kor = (r, n) => { const o = []; for (let i = 0; i < n; i++) o.push(r[i] ==
 const xom = (x, n) => { const o = []; for (let i = 0; i < n; i++) o.push(x[i] == null ? '' : x[i]); return o; };
 function oraliq(rows, bosh, soni) { const M = {}; rows.forEach(z => { M[z.n] = z; }); const o = []; for (let n = bosh; n < bosh + soni; n++) o.push(M[n] || { n, x: [], r: [] }); return o; }
 
+// 22.12.2026: shartnoma varag'ida bo'sh yoki xato chiqadigan mijoz ma'lumotlari — PDF chiqqandan keyin emas, mijoz tanlanganda aytiladi
+// (ro'yxat lib/sotuv_hujjat.js dagi «bosh» bilan bir xil)
+function mijozKam(r) {
+  const b = i => !String(r[i] == null ? '' : r[i]).trim();
+  const K = [[6, 'pasport'], [11, 'JSHSHIR'], [9, 'pasport berilgan sana'], [14, 'manzil (tuman)'], [4, 'telefon']].filter(z => b(z[0])).map(z => z[1]);
+  const p = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(String(r[10] || '').trim());
+  if (p && p[3] + '-' + p[2] + '-' + p[1] < V.bugun()) K.push('pasport muddati tugagan (' + p[0] + ')');
+  if (!b(11) && String(r[11]).replace(/\D/g, '').length !== 14) K.push('JSHSHIR 14 raqam emas');
+  return K;
+}
 async function shartnomaBoshlang([kodSes]) {
   const u = await S.ruxsat(kodSes, 'shartnoma');
   const [R2, R1b, R1, RL, R4, RH, R3, R7] = await Promise.all(['02_Mijozlar', '01b_Tashrif_jurnali', '01_Dokonlar', '08_Lugatlar', '04_Ijara_shartnomalar', '08b_Hududlar', '03_Sotuv_shartnomalar', '07_Xodimlar'].map(v => V.qatorlar(v)));
   const mijozlar = aOxiri(R2).map(z => kor(z.r, 25)).filter(r => r[0]).map(r => ({
-    id: Number(r[0]), fish: r[2], tel: r[4], pasport: r[6], jshshir: r[11], viloyat: r[13], tuman: r[14], mfy: r[15] }));
+    id: Number(r[0]), fish: r[2], tel: r[4], pasport: r[6], jshshir: r[11], viloyat: r[13], tuman: r[14], mfy: r[15], kam: mijozKam(r) }));
   const byTel = {};
   for (const r of aOxiri(R1b).map(z => kor(z.r, 7))) {
     if (!r[0] || !r[3]) continue;
@@ -57,13 +67,23 @@ async function shartnomaBoshlang([kodSes]) {
   // bekor qilingan shartnomali mijozga yangi shartnoma tuzish kerak bo'lganda xodim uni ro'yxatda ko'rmay «yangi mijoz» qilardi, mijozSaqlash esa «bu pasport
   // allaqachon ro'yxatda (ID …) — ro'yxatdan tanlang» deb to'xtatardi — boshi berk ko'cha. Eski tizim (Kod.gs shartnomaBoshlang) mijozni hech qachon yashirmagan.
   // Yashirinlik shartnomaga tegishli (raqami, do'koni, to'lovi) — mijozning o'zi (F.I.Sh, pasport, manzil) yangi shartnoma uchun ko'rinaveradi.
+  // 22.12.2026: do'kon bronda bo'lsa oynada ko'rinadi (avval faqat do'kon kartasida edi — bronni ko'rmay boshqa odamga sotib yuborish mumkin edi).
+  try { const BO = await require('./sotuv')._ichki.bronOchiqlar();
+    dokonlar.forEach(d => { const L = BO[d.id.toUpperCase()]; if (L) d.bron = L.map(b => ({ fish: b.fish, tel: b.tel, sana: b.sana, tugash: b.tugash, otdi: b.holati !== 'Faol', pul: b.pul ? b.izoh : '', kim: b.kim })); }); }
+  catch (e) { console.error('shartnomaBoshlang (bron):', e.message); }
   const Y = await KR.yopiqlar(u);
   if (Y.size) dokonlar.forEach(d => { if (d.sotuvNo && Y.has(d.sotuvNo.trim())) { d.sotuvNo = '*'; d.egasi = '*'; } if (d.ijara && Y.has(d.ijara.trim())) { d.ijara = '*'; d.ijarachi = '*'; } });
   // 19.11.2026: masʼul sotuvchi ro'yxati — ishlayapti va «tashrif» huquqi bor xodimlar (sotuv bo'limi), yana direktor
   const sotuvchilar = R7.filter(z => String(z.x[10] || '').trim() === 'Ishlayapti' && (huqRoy(z.x[18]).includes('tashrif') || String(z.x[0]).replace(/\.0$/, '') === '1'))
     .map(z => String(z.x[1] || '').trim()).filter(Boolean);
+  // 22.12.2026: ko'rsatiladigan «keyingi raqam» saqlashdagi bilan bir xil bo'lsin — qayta tuzish loyihasi band qilgan raqam o'tkaziladi
+  // (22.12 da oynada 27/390 turgan, shartnoma esa 27/391 bo'lib saqlangan: 27/390 — loyihada band).
+  let kn = mx + 1;
+  try { const band = new Set(); (await V.qatorlar('06k_Qayta_tuzish')).forEach(({ x }) => { if (['Loyiha', 'Qaytarildi', 'Tekshiruvda', 'Yozilmoqda'].includes(String(x[2] || ''))) band.add(String(x[4] || '').trim()); });
+    (await V.qatorlar('03b_Tolov_jadvali')).forEach(({ x }) => { band.add(String(x[1] == null ? '' : x[1]).trim()); });
+    while (band.has('27/' + kn)) kn++; } catch (e) { console.error('shartnomaBoshlang (raqam):', e.message); }
   // 27.11.2026: oxirgi / oxirgiIjara — Index pdfNo katagiga oxirgi shartnoma raqami (direktor). DIQQAT: bu qatorga «//» izoh qo'yilmaydi — 27.11 da shunday izoh qatorning qolganini yutib, Yangi shartnoma oynasi 15 daqiqa ishlamagan.
-  return { mijozlar, tashriflar, dokonlar, hud, keyingi: '27/' + (mx + 1), keyingiIjara: 'IJ-27/' + (mx4 + 1), oxirgi: mx ? '27/' + mx : '', oxirgiIjara: mx4 > 99 ? 'IJ-27/' + mx4 : '', faoliyat, turlar: SHARTNOMA_TURLARI, undiruvchilar, sotuvchilar, admin: u.admin, narxJadval: NARX_JADVAL,
+  return { mijozlar, tashriflar, dokonlar, hud, keyingi: '27/' + kn, keyingiIjara: 'IJ-27/' + (mx4 + 1), oxirgi: mx ? '27/' + mx : '', oxirgiIjara: mx4 > 99 ? 'IJ-27/' + mx4 : '', faoliyat, turlar: SHARTNOMA_TURLARI, undiruvchilar, sotuvchilar, admin: u.admin, narxJadval: NARX_JADVAL,
     bugun: V.bugun() };
 }
 
