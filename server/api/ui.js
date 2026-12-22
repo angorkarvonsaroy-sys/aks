@@ -5,6 +5,7 @@
 const fs = require('fs');
 const env = require('../lib/env');
 const QOSH = require('../lib/ui_qoshimcha');   // 19.12.2026: summa kataklari (100 000 000) va bron oynasida ism tavsiyasi — hamma xodimga
+const QIDIR = require('../lib/ui_qidiruv');   // 22.12.2026: umumiy qidiruv va do'kon kartasida bron telefoni
 
 const MUALLIF = 'Kamoliddin Naqiyev';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -294,7 +295,7 @@ function sahifa(user, kod, bilet) {
     return '';
   });
   html = html.replace(/<head>/i, '<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">' + PWA_BOSH + SHIM.replace('__AKS_V__', qiymat.versiya));
-  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar)
+  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + QIDIR.SKRIPT + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar)
   if (user.admin) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, OSON_TUGMA(kod) + HOLAT_TUGMA(kod) + '</body>');   // 03.11: faqat direktorga — 🛠 Tizim holati
   return html;
 }

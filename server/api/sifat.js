@@ -24,7 +24,7 @@ const SIFAT_OQISH = ['taqiqRuxsatHolat', 'xodimBosh', 'topMening', 'topXodimlar'
   'undBoshlang', 'undMijoz', 'qadamBoshlang', 'qadamMijoz', 'qadamNazorat', 'qadamTarix', 'qadamFayl', 'qadamYuristYol', 'ijroKorish', 'taminotBoshlang', 'taminotSvodOl',
   'reyestrIjara', 'reyestrSotuv', 'reyestrPdf', 'reyestrExcel', 'reyestrSotuvPdf', 'reyestrSotuvExcel', 'hisobotMalumot', 'hisobotPdf',
   'qaytaOchiq', 'qaytaLoyiha', 'qaytaKor', 'qaytaHujjatlar', 'kbHolat', 'kbFayl', 'ijaraImzosizHolat', 'bekorHolat', 'bekorFayl', 'tahrirHolat',
-  'xaritaMalumot',
+  'xaritaMalumot', 'odamQidir',
   'menKimman', 'hujjatFayl', 'tqRoyxat'];   // faqat serverda bor o'qish amallari
 const BILET_SEK = 600;
 const s = v => String(v == null ? '' : v);

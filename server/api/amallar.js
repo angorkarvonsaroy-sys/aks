@@ -199,6 +199,7 @@ Object.assign(A, require('./ijro_yoz'));
 // 🛒 19.11.2026 (direktor qarori): SOTUV BO'LIMI — tashrif natijasi va keyingi qadam (api/sotuv.js)
 Object.assign(A, require('./sotuv'));
 Object.assign(A, require('./bron_ism'));   // 🔒 19.12.2026: bron oynasida ism tavsiyasi (Ташрифлар, keyin mijozlar bazasi)
+Object.assign(A, require('./odam_qidir'));   // 🔍 22.12.2026: umumiy qidiruv — Ташрифлар, bronlar, takliflar va mijozlar bazasi bitta katakda
 // ✕ ijaraImzosizSorov, ijaraImzosizJavob (ImzosizBekor.gs) — imzolanmagan ijara: 06l, 04, 06j (yozuv_yondi:imzosiz bo'lsa); ijaraImzosizBekor — yozuv_yondi:imzosiz_bekor; aks holda eski tizim
 Object.assign(A, require('./imzosiz_yoz'));
 // 📮 devonKirimSaqla (Devon.gs) — kirim xat: 11_Devonxona qatori, skan Drive'ga va direktorga Telegram — Koprik v1.12 (yozuv_yondi:devon bo'lsa); devonKordi — «direktor ko'rdi» (yozuv_yondi:devon_kordi); aks holda eski tizim

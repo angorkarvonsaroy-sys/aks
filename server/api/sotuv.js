@@ -16,6 +16,7 @@ const env = require('../lib/env');
 const koprik = require('./koprik');
 const tetik = require('../lib/kozgu_tetik');
 const { xodimTeng } = require('../lib/xodim');
+const OM = require('../lib/odam_mos');   // 22.12.2026: telefon raqamini matndan ajratish
 const { xHolat } = require('../lib/dokon');
 
 const ST_VARAQ = '01c_Tashrif_natija';
@@ -214,10 +215,23 @@ async function sotuvBoshlang([kodSes]) {
 // Juft do'konning ikkinchisi maydoni (ro'yxatlarda asosiysiga qo'shiladi)
 function juftMaydonQosh(R, ik) { const z = R.find(q => s(q.x[0]).trim().toUpperCase() === String(ik).toUpperCase()); return z ? (Number(z.x[5]) || 0) : 0; }
 
+// Do'kon kartasini ocha oladiganlar
+const dokonKartaBormi = u => !!(u.admin || (u.huquq || []).some(h => h === 'tashrif' || h === 'xarita' || h === 'xarita_moliya' || h === 'shartnoma'));
+// 22.12.2026 (direktor so'rovi): kartada bron egasining TELEFONI ham ko'rinadi. Kimga — bugungi qoidalar bo'yicha: direktor, sotuv boshlig'i,
+// «xarita_moliya» (xaritada ko'radi), «shartnoma» (shu odam bilan shartnoma tuzadi) va bronni O'ZI qo'ygan sotuvchi. Boshqaga raqam ham, izoh ham yuborilmaydi.
+const bronTelBormi = (u, b) => boshliq(u) || (u.huquq || []).some(h => h === 'xarita_moliya' || h === 'shartnoma')
+  || ((u.huquq || []).includes('tashrif') && (!b.kim || xodimTeng(b.kim, u.fish)));
+function bronKorinish(u, b) {
+  if (!b) return b;
+  if (!bronTelBormi(u, b)) return Object.assign({}, b, { tel: '', izoh: '', tellar: [], telYopiq: true });
+  const A = OM.raqamlar(b.tel), xom = s(b.tel).trim();
+  return Object.assign({}, b, { tellar: [...new Set((A.length ? A : xom ? [xom] : []).concat(OM.raqamlar(b.izoh)))] });   // ikkinchi raqam ba'zan faqat izohda yoziladi
+}
+
 async function sotuvKarta(args) {
   const [kodSes, dokon0] = args;
   const u = await S.ruxsat(kodSes);
-  if (!(u.admin || (u.huquq || []).some(h => h === 'tashrif' || h === 'xarita' || h === 'xarita_moliya' || h === 'shartnoma')))
+  if (!dokonKartaBormi(u))
     throw new S.Xato('Do\'kon kartasiga ruxsatingiz yo\'q. Direktorga murojaat qiling.');
   // 03.12.2026 (direktor qarori): JUFT DO'KON (hojatxona L-1-12 + L-1-13) \u2014 bitta butun.
   // Ikkinchisi so'ralsa asosiysi ochiladi; maydon ikkalasining yig'indisi; \u2039 \u203a da ikkinchisi o'tkazib yuboriladi.
@@ -255,7 +269,7 @@ async function sotuvKarta(args) {
   const t = (k, nom, sovga) => ({ k, nom, m2: h[k].m2, jami: h[k].jami, oylik: Math.round(h[k].oylik), boshlangich: h[k].boshlangich, tejash: Math.round(h[k].tejash), sovga });
   return { ok: true, bugun,
     d: { id: D.id, blok: D.blok, qavat: D.qavat, no: D.no, maydon: D.maydon, baza: D.baza, qurilish: D.qurilish,
-         holat: D.xHolat, egasi: D.egasi, taqiq: D.taqiq, rais: D.rais, ijarada: D.ijarada, izoh: D.izoh, bron: D.bron,
+         holat: D.xHolat, egasi: D.egasi, taqiq: D.taqiq, rais: D.rais, ijarada: D.ijarada, izoh: D.izoh, bron: bronKorinish(u, D.bron),
          birQavat: Object.keys(qav).length <= 1, bosh: !D.egasi && !D.ijarada && !D.mamuriyat && !D.bron,
          juft: D.juft || '', juftNomi: D.juftNomi || '' },
     narx: h ? { rasmiy: h.tasdiq, oy: NR.NARX.oy, tarif: [
@@ -787,5 +801,5 @@ function sotuvBosh(u, bugun, boshliqmi) {
 }
 
 module.exports = { sotuvKarta, sotuvNarx, sotuvTanlov, sotuvPrays, sotuvBoshlang, sotuvNatija, sotuvBron, sotuvBronAmal, sotuvRejaYoz, sotuvTaklif };
-module.exports._ichki = { tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
+module.exports._ichki = { dokonKartaBormi, bronTelBormi, taklifRoyxat, tashrifRoyxat, natijaKozgu, bronRoyxat, dokonHolat, rejaRoyxat, sotuvBosh, ST_VARAQ, ST_S, BR_VARAQ, BR_S, BR_KUN, BR_OGOH_KUN, RJ_VARAQ, RJ_S,
   ST_NATIJA, ST_SABAB, ST_MAQSAD, ST_KUN, ST_BOSH, stXodim, natNomi, natYopiq, stDmy };

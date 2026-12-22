@@ -20,6 +20,7 @@ const XARITA = {
   'reyestr': 'reyestrExcel reyestrIjara reyestrPdf reyestrSotuv reyestrSotuvExcel reyestrSotuvPdf',
   'shartnoma': 'ijaraImzosizHolat ijaraImzosizSorov ijaraSaqlash jadvalHisob mijozSaqlash shartnomaBoshlang shartnomaSaqlash tahrirHolat tahrirSaqlash',
   'shartnoma,undiruv,hujjat,tolov,xat,yurist': 'mijozKarta mijozKartaPdf mijozQidir',
+  'tashrif,xarita,xarita_moliya,shartnoma,undiruv,hujjat,tolov,xat,yurist': 'odamQidir',
   'taminot': 'taminotBoshlang taminotFirmaQosh taminotKiritish',
   'tashrif': 'bugungiTashriflar bugungiTashriflarHammasi sotuvBoshlang sotuvBron sotuvBronAmal sotuvNatija sotuvRejaYoz sotuvTaklif tashrifSaqlash tashrifTekshir',
   'tekshiruv': 'ijroTekshirJavob',

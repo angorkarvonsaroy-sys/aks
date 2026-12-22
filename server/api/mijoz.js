@@ -8,18 +8,14 @@ const KR = require('../lib/korinish');   // shartnoma holati bo'yicha ko'rinish 
 
 const MJ_HUQUQ = ['shartnoma', 'undiruv', 'hujjat', 'tolov', 'xat', 'yurist'];
 
+const mjBor = u => !!(u.admin || MJ_HUQUQ.some(h => u.huquq.includes(h)));
 async function mjRuxsat(kodSes) {
   const u = await S.ruxsat(kodSes);
-  if (!u.admin && !MJ_HUQUQ.some(h => u.huquq.includes(h))) throw new S.Xato('Mijozlar bo\'limiga ruxsatingiz yo\'q.');
+  if (!mjBor(u)) throw new S.Xato('Mijozlar bo\'limiga ruxsatingiz yo\'q.');
   return u;
 }
 
-// qidiruv uchun: kirill → lotin, harf farqlari tenglashtiriladi (Mijoz.gs mjLat_ bilan bir xil)
-const K = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': '', 'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': 'o', 'қ': 'k', 'ғ': 'g', 'ҳ': 'x' };
-function lat(s) {
-  return String(s || '').toLowerCase().replace(/[ʻʼ'`’‘]/g, '').split('').map(c => K[c] !== undefined ? K[c] : c).join('')
-    .replace(/kh/g, 'x').replace(/(^|[^sc])h/g, '$1x').replace(/q/g, 'k').replace(/\s+/g, ' ').trim();
-}
+const { lat } = require('../lib/odam_mos');   // qidiruv uchun: kirill → lotin (22.12.2026: umumiy qidiruv bilan bitta joyda)
 
 // mid → [{no, tur, dokon, holati}]
 async function shartnomalar() {
@@ -35,23 +31,35 @@ async function shartnomalar() {
   return SH;
 }
 
-async function mijozQidir([kodSes, q]) {
-  const u = await mjRuxsat(kodSes);
-  const k = await KR.korish(u);
-  q = String(q || '').trim(); const royxatRejim = q === '*';   // v27.172: «*» — ro'yxat rejimi: oxirgi 40 mijoz (sahifa ochilganda, qidiruvsiz)
-  if (!royxatRejim && q.length < 2) return { royxat: [] };
-  const ql = lat(q), qd = q.replace(/\D/g, ''), qu = q.toUpperCase().replace(/\s/g, '');
-  const SH = await shartnomalar();
-  const R = [];
+// Shu xodimga ko'rinadigan mijozlar: [{ r, id, sh }]. Umumiy qidiruv (api/odam_qidir.js) ham shundan oladi — ko'rinish qoidasi bitta joyda.
+async function koringanMijozlar(u) {
+  const k = await KR.korish(u), SH = await shartnomalar(), R = [];
   (await V.qatorlar('02_Mijozlar')).forEach(({ r }) => {
     if (!r[0]) return;
-    const id = String(r[0]).trim(), fish = String(r[2] || ''), tel = String(r[4] || '').replace(/\D/g, ''), tel2 = String(r[5] || '').replace(/\D/g, ''), pas = String(r[6] || '').toUpperCase().replace(/\s/g, '');
-    const shA = SH[id] || [], sh = shA.filter(s => k(s.holati, s.und, s.no));
+    const id = String(r[0]).trim(), shA = SH[id] || [], sh = shA.filter(s => k(s.holati, s.und, s.no));
     if ((shA.length || k.cheklangan) && !sh.length) return;   // faqat yashirin shartnomalari bor mijoz (undiruvchi/yurist — shartnomasizi ham) ko'rinmaydi
-    const mos = royxatRejim || lat(fish).indexOf(ql) >= 0 || (qd.length >= 4 && (tel.indexOf(qd) >= 0 || tel2.indexOf(qd) >= 0)) || (qu.length >= 4 && pas.indexOf(qu) >= 0) || id === q
-      || sh.some(s => s.no.toUpperCase().indexOf(qu) >= 0 && qu.length >= 3) || sh.some(s => s.dokon.toUpperCase() === qu);
-    if (mos) R.push({ id, fish, tel: r[4] || '', pasport: r[6] || '', shartnomalar: sh.map(s => s.no + (s.holati && /bekor|yakun/i.test(s.holati) ? ' (' + s.holati + ')' : '')), dokonlar: sh.map(s => s.dokon).filter(Boolean) });
+    R.push({ r, id, sh });
   });
+  return R;
+}
+// Mijoz yozilgan matnga aynan mosmi: ism (ketma-ket), telefon, pasport, ID, shartnoma raqami, do'kon
+function mijozMos(q) {
+  const ql = lat(q), qd = q.replace(/\D/g, ''), qu = q.toUpperCase().replace(/\s/g, '');
+  return ({ r, id, sh }) => {
+    const tel = String(r[4] || '').replace(/\D/g, ''), tel2 = String(r[5] || '').replace(/\D/g, ''), pas = String(r[6] || '').toUpperCase().replace(/\s/g, '');
+    return lat(r[2]).indexOf(ql) >= 0 || (qd.length >= 4 && (tel.indexOf(qd) >= 0 || tel2.indexOf(qd) >= 0)) || (qu.length >= 4 && pas.indexOf(qu) >= 0) || id === q
+      || sh.some(s => s.no.toUpperCase().indexOf(qu) >= 0 && qu.length >= 3) || sh.some(s => s.dokon.toUpperCase() === qu);
+  };
+}
+const shNomi = s => s.no + (s.holati && /bekor|yakun/i.test(s.holati) ? ' (' + s.holati + ')' : '');
+
+async function mijozQidir([kodSes, q]) {
+  const u = await mjRuxsat(kodSes);
+  q = String(q || '').trim(); const royxatRejim = q === '*';   // v27.172: «*» — ro'yxat rejimi: oxirgi 40 mijoz (sahifa ochilganda, qidiruvsiz)
+  if (!royxatRejim && q.length < 2) return { royxat: [] };
+  const mos = mijozMos(q);
+  const R = (await koringanMijozlar(u)).filter(z => royxatRejim || mos(z))
+    .map(({ r, id, sh }) => ({ id, fish: String(r[2] || ''), tel: r[4] || '', pasport: r[6] || '', shartnomalar: sh.map(shNomi), dokonlar: sh.map(s => s.dokon).filter(Boolean) }));
   if (royxatRejim) { R.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)); return { royxat: R.slice(0, 40), jami: R.length, royxatRejim: true }; }
   return { royxat: R.slice(0, 25), jami: R.length };
 }
@@ -133,4 +141,5 @@ async function mijozKarta([kodSes, mid]) {
     admin: u.admin, huquq: u.huquq };
 }
 
-module.exports = { mijozQidir, mijozKarta, _lat: lat };   // _lat — bron_ism.js ham shu qidiruv qoidasi bilan
+module.exports = { mijozQidir, mijozKarta, _lat: lat,   // _lat — bron_ism.js ham shu qidiruv qoidasi bilan
+  _ichki: { mjBor, koringanMijozlar, mijozMos, shNomi } };   // umumiy qidiruv uchun (api/odam_qidir.js)
