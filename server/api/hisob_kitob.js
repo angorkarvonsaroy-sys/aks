@@ -317,7 +317,7 @@ async function hkKalitQoy([kodSes, kalit]) {
   if (!C.KALIT_RE.test(kalit)) throw new S.Xato('Bu kalitga o\'xshamaydi. Kalit «sk-ant-» bilan boshlanadi, uni to\'liq nusxalang.');
   try { await C.kalitSina(kalit); } catch (e) { throw new S.Xato('Kalit qabul qilinmadi: ' + C.sabab(e)); }
   if (!C.kalitYoz(kalit)) throw new S.Xato('Kalit saqlanmadi.');
-  return { ok: true };
+  return Object.assign({ ok: true }, await C.gapSina(bugun()));
 }
 
 module.exports = { hkHolat, hkSoni, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkQolda, hkRasm, hkSinovYangi, hkKalitHolat, hkKalitQoy };

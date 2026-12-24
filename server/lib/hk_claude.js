@@ -42,12 +42,14 @@ async function kalitSina(k) { await mijoz(String(k).trim()).models.retrieve(MODE
 function sabab(e) {
   const st = e && e.status, m = String((e && e.message) || '');
   if (/credit balance/i.test(m)) return 'API krediti tugagan yoki hali olinmagan.';
-  if (st === 401) return 'Kalit noto\'g\'ri yoki o\'chirilgan.';
+  if (/not scoped to a workspace|anthropic-workspace-id/i.test(m)) return 'Kalit ochilganda «Scope» qatorida «Organization» tanlangan. Yangi kalit oching va «Scope» da «Default» ni tanlang.';
+  if (st === 401) return 'Kalit noto\'g\'ri, muddati tugagan yoki o\'chirilgan.';
   if (st === 403) return 'Bu kalitga ruxsat berilmagan.';
   if (st === 404) return 'Bu kalit ' + MODEL + ' modelini ocholmaydi.';
   if (st === 429) return 'Hozir so\'rovlar ko\'p, birozdan keyin ishlaydi.';
   if (st >= 500) return 'Claude serveri hozir band.';
   if (e && e.hk) return e.message;
+  if (st >= 400) return 'Claude so\'rovni qabul qilmadi (' + st + '): ' + m.replace(/sk-ant-\S*/g, '***').replace(/\s+/g, ' ').slice(0, 160);
   return 'Claude bilan aloqa bo\'lmadi.';
 }
 
@@ -155,4 +157,11 @@ async function javob(savol, faktlar) {
   return t.slice(0, 1200);
 }
 
-module.exports = { bor, kalitYoz, kalitSina, sabab, sarf, ajrat, javob, raqamlar, KALIT_RE, MODEL, TUR, SXEMA };
+// kalit saqlangach: haqiqiy gap bilan to'liq sinov (kredit bormi, model o'zbekchani to'g'ri ajratdimi). Hech narsa yozilmaydi, sarfi 1-2 sent.
+async function gapSina(bugun) {
+  try {
+    const r = await ajrat({ kim: 'd', matn: 'Senga besh million so\'m berdim, svet uchun', bugun, egalar: [], tarix: [], rasm: null }), y = (r.yozuvlar || [])[0] || {};
+    return r.yozuvlar.length === 1 && y.tur === 'd_b' && y.summa === 5e6 && y.valyuta === 'UZS' ? { sinov: true, izoh: '' } : { sinov: false, izoh: 'Claude javob berdi, lekin sinov gapini kutilgandek ajratmadi.' };
+  } catch (e) { console.error('hk claude sinov:', e && e.status || '', sabab(e)); return { sinov: false, izoh: sabab(e) }; }
+}
+module.exports = { bor, kalitYoz, gapSina, kalitSina, sabab, sarf, ajrat, javob, raqamlar, KALIT_RE, MODEL, TUR, SXEMA };
