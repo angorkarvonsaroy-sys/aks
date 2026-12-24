@@ -61,7 +61,8 @@ async function belgi(xona) {
 async function hkHolat([kodSes, d]) {
   d = d || {};
   const u = await kir(kodSes), X = await xonaOl(u, d.xona, d.tomon), b = await belgi(X.xona) + '.' + X.kim;
-  if (d.belgi && d.belgi === b) return { bir: true };
+  const vs = require('./ui').hisobVs();
+  if (d.belgi && d.belgi === b) return { bir: true, vs };
   const soni = Math.min(Math.max(Number(d.soni) || 60, 20), 1000);
   const [M, Y] = await Promise.all([
     q(`SELECT x.id::int, x.kim, x.fish, x.matn, x.usul, x.javob_id::int, x.vaqt, t.turi, t.manba, t.izoh, (SELECT array_agg(f.id::int ORDER BY f.id) FROM hk_fayl f WHERE f.xabar_id = x.id) AS rasm
@@ -72,7 +73,7 @@ async function hkHolat([kodSes, d]) {
   M.filter(m => (m.kim === 'd' || m.kim === 'b') && m.usul !== 'qolda' && !m.turi && Date.now() - new Date(m.vaqt) > 100000).slice(0, 3).forEach(m => tahlil(m.id).catch(() => {}));
   const T = tuzatilgan(Y), dan = M.length ? M[0].id : 0;
   Y.forEach(y => { y.tuzatildi = T[y.id] || ''; });
-  return { belgi: b, xona: X.sinov ? 'sinov' : X.xona, kim: X.kim, sinov: X.sinov, hamkor: X.hamkor, ozi: X.sinov ? (X.kim === 'd' ? 'Direktor' : 'Buxgalter') : u.fish, admin: u.admin,
+  return { belgi: b, vs, xona: X.sinov ? 'sinov' : X.xona, kim: X.kim, sinov: X.sinov, hamkor: X.hamkor, ozi: X.sinov ? (X.kim === 'd' ? 'Direktor' : 'Buxgalter') : u.fish, admin: u.admin,
     xonalar: u.admin ? X.royxat : [], hisob: H.hisobla(Y), xabarlar: M, yozuvlar: d.hammasi ? Y : Y.filter(y => y.xabar_id >= dan || y.holat === 'kutmoqda'), yana, claude: C.bor(), bugun: bugun() };
 }
 // bosh sahifadagi tugma uchun: menga tegishli, tasdiq kutayotgan yozuvlar soni

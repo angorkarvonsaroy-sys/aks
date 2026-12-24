@@ -289,9 +289,10 @@ const talqinOl = matn => { const v = versiyaOl(matn); return v && v + '-' + BELG
 const tolovBor = u => !!(u.admin || (u.huquq || []).some(h => ['admin', 'tolov'].includes(String(h).trim())));
 const hisobBor = u => !!(u.admin || (u.huquq || []).includes('hisob_kitob'));
 // 24.12.2026: 💬 Hisob-kitob sahifasi — alohida, o'zi yetarli (lib/hk_sahifa.html); kirish kaliti shu yerda qo'yiladi
-let hkMatn = '';
-function hisob(kod) { if (!hkMatn) hkMatn = fs.readFileSync(__dirname + '/../lib/hk_sahifa.html', 'utf8'); return hkMatn.replace('__KOD__', () => JSON.stringify(kod).replace(/</g, '\\u003c')); }
+let hkMatn = '', hkVs = '';
+function hisob(kod) { if (!hkMatn) hkMatn = fs.readFileSync(__dirname + '/../lib/hk_sahifa.html', 'utf8'); return hkMatn.replace('__VS__', () => JSON.stringify(hisobVs())).replace('__KOD__', () => JSON.stringify(kod).replace(/</g, '\\u003c')); }
 const kichikSahifa = ich => '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AKS TIZIM</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;background:#0B3D2E;color:#fff;font-family:Arial,sans-serif;font-size:17px;line-height:1.5;padding:20px;box-sizing:border-box">' + ich + '</body></html>';
+const hisobVs = () => { if (!hkMatn) hkMatn = fs.readFileSync(__dirname + '/../lib/hk_sahifa.html', 'utf8'); return hkVs = hkVs || require('crypto').createHash('sha256').update(hkMatn).digest('hex').slice(0, 7); };   // sahifa talqini: ochiq oyna eskirganini shundan biladi
 const HISOB_KIRISH = kichikSahifa('<div>Yuklanmoqda…</div><script>(function(){var k="";try{k=localStorage.getItem("aks_k")||""}catch(e){}location.replace(k?"/hisob-kitob?k="+encodeURIComponent(k):"/")})()</script>');
 const HISOB_YOQ = kichikSahifa('<div>Hisob-kitob oynasi sizga hali ochilmagan.<br><br><a href="/" style="color:#D4AF5A">AKS TIZIMga qaytish</a></div>');
 function sahifa(user, kod, bilet) {
@@ -320,4 +321,4 @@ function sahifa(user, kod, bilet) {
 const YOQ = '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center">' +
   '<h2>AKS TIZIM server ishlayapti</h2><p>Ilova fayli (Index.html) hali serverga yuklanmagan.</p></body></html>';
 
-module.exports = { sahifa, hisob, HISOB_KIRISH, HISOB_YOQ, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => talqinOl(indexMatn()) };
+module.exports = { sahifa, hisob, hisobVs, HISOB_KIRISH, HISOB_YOQ, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => talqinOl(indexMatn()) };

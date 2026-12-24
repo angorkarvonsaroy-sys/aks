@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <!-- AKS TIZIM — 💬 Hisob-kitob oynasi (24.12.2026). Alohida, o'zi yetarli sahifa: hammasi /api/rpc orqali (api/hisob_kitob.js). Tizim muallifi va yaratuvchisi: Kamoliddin Naqiyev -->
 <html lang="uz"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Hisob-kitob · AKS TIZIM</title><meta name="theme-color" content="#0B3D2E"><link rel="icon" type="image/png" href="/favicon.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:#EEF2F0;color:#1D2939;font:16px/1.45 Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body{background:#EEF2F0;color:#1D2939;font:16px/1.45 Arial,sans-serif;display:flex;flex-direction:column;height:100vh;height:var(--bal,100dvh);padding-bottom:var(--past,0px);overflow:hidden}
 button{font:inherit;cursor:pointer}button:disabled{opacity:.55}[hidden]{display:none!important}
-header{background:#0B3D2E;color:#fff;padding:8px 10px 12px;padding-top:max(8px,env(safe-area-inset-top));flex:none}
+header{background:#0B3D2E;color:#fff;padding:8px 10px 12px;flex:none}
 .ust{display:flex;align-items:center;gap:6px}.ust h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ust button{background:transparent;border:0;color:#fff;font-size:22px;width:44px;height:44px;border-radius:10px}
 .qol{margin-top:2px;padding:0 6px;text-align:center}.qol .n{font-size:14px;color:#C9D8D1}.qol .p{font-size:28px;font-weight:bold;letter-spacing:.01em;margin:2px 0;overflow-wrap:anywhere}.qol .p2{font-size:18px;font-weight:bold}
@@ -16,7 +16,7 @@ header{background:#0B3D2E;color:#fff;padding:8px 10px 12px;padding-top:max(8px,e
 #sinov{background:#FFF3D1;color:#5C4400;padding:8px 12px;font-size:14px;flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;text-align:center}
 #sinov .t{display:inline-flex;border:1px solid #B58A1B;border-radius:18px;overflow:hidden}#sinov .t button{border:0;background:#fff;color:#5C4400;padding:7px 13px;font-size:14px}#sinov .t button.f{background:#B58A1B;color:#fff;font-weight:bold}
 .tab{display:flex;flex:none;background:#fff;border-bottom:1px solid #D0D5DD}.tab button{flex:1;border:0;background:#fff;padding:11px 6px;color:#475467;border-bottom:3px solid transparent}.tab button.f{color:#0B3D2E;font-weight:bold;border-bottom-color:#0B3D2E}
-main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px 16px;-webkit-overflow-scrolling:touch}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px 16px;-webkit-overflow-scrolling:touch}
 .ich{max-width:680px;margin:0 auto}
 .kun{text-align:center;margin:12px 0 8px;font-size:13px;color:#667085}
 .x{margin:0 0 10px;display:flex;flex-direction:column;align-items:flex-start;max-width:90%}.x.men{margin-left:auto;align-items:flex-end}.x.til{max-width:none;align-items:center;color:#667085;font-size:13px}
@@ -32,14 +32,14 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px 16px;-
 .t2{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.t2 button{flex:1 1 auto;border-radius:10px;padding:11px 12px;border:1px solid #98A2B3;background:#fff;color:#1D2939;min-height:44px}.t2 button.o{background:#12805C;border-color:#12805C;color:#fff;font-weight:bold}.t2 button.q{color:#B42318;border-color:#E3A6A0}.t2.u button{flex:1 1 100%;text-align:left}
 .lnk{border:0;background:transparent;color:#1F4E78;text-decoration:underline;padding:8px 0;font-size:14px}
 .bosh{background:#fff;border-radius:14px;padding:16px;color:#475467;margin:8px 0}.bosh b{color:#1D2939}.bosh p{margin:8px 0}
-footer{flex:none;background:#fff;border-top:1px solid #D0D5DD;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+footer{flex:none;background:#fff;border-top:1px solid #D0D5DD;padding:8px}
 #yoz{display:flex;align-items:flex-end;gap:6px;max-width:680px;margin:0 auto}#yoz textarea{flex:1;min-width:0;resize:none;border:1px solid #98A2B3;border-radius:20px;padding:11px 14px;font:inherit;max-height:130px;outline-color:#0B3D2E}
 #yoz button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#E4EAE7;font-size:20px}#yoz #yub{background:#0B3D2E;color:#fff}#yoz #mik.on{background:#B42318;color:#fff;animation:pu 1.2s infinite}@keyframes pu{50%{box-shadow:0 0 0 8px rgba(180,35,24,.18)}}
 @media (prefers-reduced-motion:reduce){#yoz #mik.on{animation:none}}
 #hol{max-width:680px;margin:0 auto 6px;font-size:14px;color:#475467;padding:0 8px}#hol.x2{color:#B42318}
 #ras{max-width:680px;margin:0 auto 6px;display:flex;align-items:center;gap:8px;font-size:14px}#ras img{height:56px;border-radius:8px}#ras button{border:1px solid #98A2B3;background:#fff;border-radius:8px;padding:7px 11px}
-#fon{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}#oy{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px max(18px,env(safe-area-inset-bottom))}@media(min-width:620px){#fon{align-items:center}#oy{border-radius:18px}}
-#oy h2{font-size:18px;margin:0 0 6px}#oy p{margin:6px 0;color:#475467;font-size:15px}#oy label{display:block;font-size:14px;color:#475467;margin:11px 0 5px}#oy input,#oy select,#oy textarea{width:100%;font:inherit;padding:12px;border:1px solid #98A2B3;border-radius:10px;background:#fff;color:inherit}#oy .xa{color:#B42318;margin-top:10px;font-size:14px}
+#fon{position:fixed;left:0;right:0;top:0;height:100%;height:var(--bal,100%);padding-bottom:var(--past,0px);background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}#oy{background:#fff;width:100%;max-width:520px;max-height:94%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 18px}@media(min-width:620px){#fon{align-items:center}#oy{border-radius:18px}}
+#oy .ekr{margin-top:10px;font-size:12px;color:#667085;text-align:center}#oy h2{font-size:18px;margin:0 0 6px}#oy p{margin:6px 0;color:#475467;font-size:15px}#oy label{display:block;font-size:14px;color:#475467;margin:11px 0 5px}#oy input,#oy select,#oy textarea{width:100%;font:inherit;padding:12px;border:1px solid #98A2B3;border-radius:10px;background:#fff;color:inherit}#oy .xa{color:#B42318;margin-top:10px;font-size:14px}
 #oy .men2 button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EAECF0;background:#fff;padding:14px 4px}#oy .jf{display:flex;gap:8px}#oy .jf>div{flex:1;min-width:0}#oy .kt img{width:100%;border-radius:10px}#oy ol{padding-left:20px;margin:8px 0;color:#475467;font-size:15px}#oy li{margin:5px 0}
 .jad{background:#fff;border-radius:12px;padding:4px 12px}.jad .q{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EAECF0}.jad .q:last-child{border:0}.jad small{display:block;color:#667085;font-size:13px;overflow-wrap:anywhere}.jad .s{text-align:right;white-space:nowrap}
 .chip{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.chip button{border:1px solid #98A2B3;background:#fff;border-radius:18px;padding:8px 13px;font-size:14px}.chip button.f{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
@@ -53,10 +53,18 @@ footer{flex:none;background:#fff;border-top:1px solid #D0D5DD;padding:8px 8px ma
 <div id="fon" hidden><div id="oy" role="dialog" aria-modal="true"></div></div>
 <script>
 (function(){'use strict';
-var KOD=__KOD__, SES='', H=null, XONA='', TOMON='d', SONI=60, TAB='x', FIL='h', RASM=null, YUB=false, FAOL=Date.now(), YT={}, RK={};
+var KOD=__KOD__, VS=__VS__, SES='', H=null, XONA='', TOMON='d', SONI=60, TAB='x', FIL='h', RASM=null, YUB=false, FAOL=Date.now(), YT={}, RK={};
 var g=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
 if(KOD){ls('aks_k',KOD);try{if(localStorage.getItem('aks_k')===KOD)history.replaceState(null,'','/hisob-kitob')}catch(e){}}
+// ---- ekran bo'yi: o'rnatilgan ilovada sahifa telefonning pastki tugmalari ostiga kirib, yozish joyi ko'rinmay qolgan (24.12.2026, Galaxy S26 Ultra).
+// viewport-fit=cover QO'YILMASIN: Chrome o'shanda sahifani ekrandan uzunroq hisoblaydi. Bo'y innerHeight'dan olinadi; sahifa baribir tugmalar ostiga tushsa, --past uni ko'taradi.
+var PAST=0;
+function olcha(){var v=window.visualViewport,h=window.innerHeight,R=document.documentElement.style,E=screen;if(v&&Math.abs(v.scale-1)<.01)h=Math.min(h,Math.round(v.height));
+ var orn=!matchMedia('(display-mode: browser)').matches&&/Android/i.test(navigator.userAgent),tik=E.height>E.width,yozyapti=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&h<E.height-200;
+ if(!orn||!tik)PAST=0;else if(!yozyapti){var ortiq=40+h-(E.height-48);PAST=ortiq>12?Math.min(ortiq+8,110):0}   // 40 — tepadagi soat qatori, 48 — pastdagi uchta tugma; klaviatura ochiqda oxirgi topilgani qoladi
+ R.setProperty('--bal',h+'px');R.setProperty('--past',PAST+'px');if(window.scrollY)window.scrollTo(0,0)}
+olcha();addEventListener('resize',olcha);addEventListener('orientationchange',function(){setTimeout(olcha,300)});if(window.visualViewport)visualViewport.addEventListener('resize',olcha);
 // ---- alifbo: ilovadagi tanlov (aks_alifbo) bilan bir xil; odamlar yozgan gap o'girilmaydi
 function kr(){return ls('aks_alifbo')==='kr'}
 function lk(t){var S=['AKS TIZIM','AKS','Claude','API','Chrome','sk-ant-','platform.claude.com','claude.ai','Settings','Billing','API keys','Create Key'];S.sort(function(a,b){return b.length-a.length});
@@ -83,7 +91,9 @@ function rpc1(fn,a){return ses().then(function(s){return xom(fn,[s].concat(a||[]
 
 // ---- holatni olish
 var OL=0,TMR=0;
-function yukla(majbur,past){var my=++OL;return rpc('hkHolat',{belgi:majbur?'':(H&&H.belgi)||'',soni:SONI,hammasi:TAB==='y'}).then(function(r){if(my!==OL)return;if(g('hol').dataset.t==='aloqa')hol('');if(!r.bir){var y=!H||past||pastda();H=r;XONA=r.xona;chiz(y)}},function(e){if(my!==OL)return;hol(e.message,1,'aloqa')}).then(keyin)}
+function yukla(majbur,past){var my=++OL;return rpc('hkHolat',{belgi:majbur?'':(H&&H.belgi)||'',soni:SONI,hammasi:TAB==='y'}).then(function(r){if(my!==OL)return;if(eskirgan(r.vs))return;if(g('hol').dataset.t==='aloqa')hol('');if(!r.bir){var y=!H||past||pastda();H=r;XONA=r.xona;chiz(y)}},function(e){if(my!==OL)return;hol(e.message,1,'aloqa')}).then(keyin)}
+// saytga yangi sahifa chiqqan bo'lsa ochiq turgan oyna o'zi yangilanadi (yozilayotgan gap yo'q paytda, har talqinga bir marta)
+function eskirgan(v){if(!v||v===VS||mat.value||RASM||YUB||sr||!g('fon').hidden)return false;try{if(sessionStorage.getItem('hk_vs')===v)return false;sessionStorage.setItem('hk_vs',v)}catch(e){return false}location.reload();return true}
 function oqilyapti(){return !!(H&&H.xabarlar.some(function(m){return(m.kim==='d'||m.kim==='b')&&!m.turi&&m.usul!=='qolda'&&Date.now()-new Date(m.vaqt)<120000}))}
 function keyin(){clearTimeout(TMR);var t=Date.now()-FAOL;if(document.hidden||t>840000)return;TMR=setTimeout(function(){yukla()},oqilyapti()?1300:t<60000?4000:12000)}   // 14 daqiqa tegilmasa so'rov to'xtaydi — sessiya o'zi uzayib yurmasin
 document.addEventListener('visibilitychange',function(){if(!document.hidden){FAOL=Date.now();yukla()}});
@@ -194,7 +204,7 @@ g('men').onclick=function(){if(!H)return;oyna(function(o){o.appendChild(el('h2',
  q("Boshlang'ich qoldiqni yozish",function(){forma(null,1)});q("Qo'lda yozish",function(){forma(null)});
  if(H.admin)q("Claude'ni ulash",kalit);
  if(H.sinov)q('Sinovni boshidan boshlash',function(b){b.disabled=true;rpc1('hkSinovYangi').then(function(){yop();yukla(1,1)},function(e){yop();hol(e.message,1)})});
- var a=el('button','',kr()?'Lotin alifbosi':'Кирилл алифбоси');a.type='button';a.onclick=function(){ls('aks_alifbo',kr()?'lo':'kr');yop();chiz()};m.appendChild(a);o.appendChild(m);yopT(o)})};
+ var a=el('button','',kr()?'Lotin alifbosi':'Кирилл алифбоси');a.type='button';a.onclick=function(){ls('aks_alifbo',kr()?'lo':'kr');yop();chiz()};m.appendChild(a);o.appendChild(m);yopT(o);o.appendChild(el('div','ekr',[T('Ekran'),screen.width+'×'+screen.height,window.innerHeight,window.visualViewport?Math.round(visualViewport.height):'-',PAST,VS].join(' · ')))})};
 g('ort').onclick=function(){location.href='/'};
 g('sd').onclick=function(){TOMON='d';yukla(1,1)};g('sb').onclick=function(){TOMON='b';yukla(1,1)};
 g('t1').onclick=function(){TAB='x';yukla(1,1)};g('t2').onclick=function(){TAB='y';yukla(1).then(function(){g('as').scrollTop=0})};
