@@ -70,6 +70,17 @@ fastify.get('/tizim-holati', async (req, reply) => { const u = await direktorKod
 // undiruvchilarga ochish — direktorning alohida qarori bilan. Sahifa hech qanday qoidani o'zi hal qilmaydi: hammasi /api/rpc orqali, eski oynadagi amallar bilan.
 fastify.get('/oson', async (req, reply) => { const u = await direktorKod(req, reply); if (!u) return reply;
   return ui.oson() || '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center"><p>Oson oyna fayli (Oson.html) hali serverga yuklanmagan.</p></body></html>'; });
+// 💬 Hisob-kitob oynasi (24.12.2026) — /hisob-kitob. Direktor yoki «hisob_kitob» huquqi borlar. Kodsiz ochilsa — telefonda saqlangan kirish kaliti bilan o'zi qayta ochiladi.
+fastify.get('/hisob-kitob', async (req, reply) => {
+  const kod = String(req.query.k || '').trim(), ip = String(req.ip || '').slice(0, 45);
+  reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').header('X-Robots-Tag', 'noindex').header('Referrer-Policy', 'no-referrer');
+  if (!kod) return ui.HISOB_KIRISH;
+  try { if (Number(await redis.get('kirx:' + ip)) > 20) return ui.KOP; } catch (e) { }
+  const u = await S.xodimKod(kod);
+  if (!u) { try { const n = await redis.incr('kirx:' + ip); if (n === 1) await redis.expire('kirx:' + ip, 900); } catch (e) { } reply.code(403); return ui.TAQIQ; }
+  if (!require('./hisob_kitob')._ichki.kiraOladi(u)) { reply.code(403); return ui.HISOB_YOQ; }
+  return ui.hisob(u.kod);
+});
 fastify.get('/tizim-holati/qism', async (req, reply) => {
   const u = await direktorKod(req, reply); if (!u) return reply;
   try { return await HS.qism(u, VERSIYA); } catch (e) { console.error('holat sahifasi:', e); return '<div class="xul xt">✖ Holatni yig\'ib bo\'lmadi<small>' + String(e.message).replace(/</g, '&lt;') + '</small></div>'; }

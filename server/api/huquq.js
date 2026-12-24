@@ -19,6 +19,7 @@ const KALIT = /^[a-z_]+$/;
 // Tizim kodida ishlatiladigan huquqlar va ularning ma'nosi (08d_Huquqlar da tavsif bo'lsa — o'shanisi ko'rsatiladi)
 const BILAMAN = [
   ['tolov', "To'lov kiritish (kassa)"],
+  ['hisob_kitob', "Hisob-kitob — direktor bilan o'zaro pul oldi-berdisi oynasi (24.12.2026)"],
   ['tashrif', 'Tashriflar va telefon murojaatlarini yozish'],
   ['shartnoma', 'Yangi mijoz va shartnoma tuzish, ijara'],
   ['hujjat', 'Hujjatlar: skan yuklash, tahrir, tuzatish'],

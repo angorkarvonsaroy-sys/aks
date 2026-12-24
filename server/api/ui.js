@@ -10,6 +10,8 @@ const QIDIR = require('../lib/ui_qidiruv');   // 22.12.2026: umumiy qidiruv va d
 const SHART = require('../lib/ui_shartnoma');   // 22.12.2026: shartnoma turi va hisoblagichdagi shart «Янги шартнома» oynasiga o'zi tushadi
 const BANK = require('../lib/ui_bank');   // 22.12.2026: «Bankka to'lov varag'i» tugmasi (faqat «tolov» huquqi borga chiqadi)
 
+const HK = require('../lib/ui_hisob');   // 24.12.2026: «💬 Hisob-kitob» tugmasi (direktor yoki «hisob_kitob» huquqi borga)
+
 const MUALLIF = 'Kamoliddin Naqiyev';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -282,9 +284,16 @@ const OSON_TUGMA = kod => { let bor = false; try { bor = fs.existsSync(env.osonF
 const versiyaOl = matn => (/<!--\s*(v\d+\.\d+)/.exec(matn || '') || [])[1] || '';
 // 22.12.2026: ekranga qo'shiladigan skriptlar (tugmalar) o'zgarsa ham «yangi talqin chiqdi — Yangilash» chizig'i chiqsin. Avval faqat Index.html versiyasi solishtirilardi:
 // yangi tugma o'rnatilsa-yu ilova telefonda ochiq tursa, eski sahifa buni bilmasdi (direktor yangi tugmani topolmadi). Belgi shu matnlardan olinadi — server kodidagi boshqa o'zgarishda o'zgarmaydi.
-const BELGI = crypto.createHash('md5').update([SHIM, PWA_BOSH, QOSH.SKRIPT, QIDIR.SKRIPT, SHART.SKRIPT, BANK.SKRIPT].join('\n')).digest('hex').slice(0, 4);
+const BELGI = crypto.createHash('md5').update([SHIM, PWA_BOSH, QOSH.SKRIPT, QIDIR.SKRIPT, SHART.SKRIPT, BANK.SKRIPT, HK.SKRIPT].join('\n')).digest('hex').slice(0, 4);
 const talqinOl = matn => { const v = versiyaOl(matn); return v && v + '-' + BELGI; };
 const tolovBor = u => !!(u.admin || (u.huquq || []).some(h => ['admin', 'tolov'].includes(String(h).trim())));
+const hisobBor = u => !!(u.admin || (u.huquq || []).includes('hisob_kitob'));
+// 24.12.2026: 💬 Hisob-kitob sahifasi — alohida, o'zi yetarli (lib/hk_sahifa.html); kirish kaliti shu yerda qo'yiladi
+let hkMatn = '';
+function hisob(kod) { if (!hkMatn) hkMatn = fs.readFileSync(__dirname + '/../lib/hk_sahifa.html', 'utf8'); return hkMatn.replace('__KOD__', () => JSON.stringify(kod).replace(/</g, '\\u003c')); }
+const kichikSahifa = ich => '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AKS TIZIM</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;background:#0B3D2E;color:#fff;font-family:Arial,sans-serif;font-size:17px;line-height:1.5;padding:20px;box-sizing:border-box">' + ich + '</body></html>';
+const HISOB_KIRISH = kichikSahifa('<div>Yuklanmoqda…</div><script>(function(){var k="";try{k=localStorage.getItem("aks_k")||""}catch(e){}location.replace(k?"/hisob-kitob?k="+encodeURIComponent(k):"/")})()</script>');
+const HISOB_YOQ = kichikSahifa('<div>Hisob-kitob oynasi sizga hali ochilmagan.<br><br><a href="/" style="color:#D4AF5A">AKS TIZIMga qaytish</a></div>');
 function sahifa(user, kod, bilet) {
   const matn = indexMatn();
   if (!matn) return null;
@@ -303,7 +312,7 @@ function sahifa(user, kod, bilet) {
     return '';
   });
   html = html.replace(/<head>/i, '<head>\n<meta name="viewport" content="width=device-width, initial-scale=1">' + PWA_BOSH + SHIM.replace('__AKS_V__', talqinOl(matn)));
-  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + QIDIR.SKRIPT + SHART.SKRIPT + (tolovBor(user) ? BANK.SKRIPT : '') + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar); BANK — faqat «tolov» huquqi borga
+  html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => QOSH.SKRIPT + QIDIR.SKRIPT + SHART.SKRIPT + (tolovBor(user) ? BANK.SKRIPT : '') + (hisobBor(user) ? HK.SKRIPT : '') + '</body>');   // 19.12.2026: hamma xodimga (rolidan qat'i nazar); BANK — faqat «tolov» huquqi borga
   if (user.admin) html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, OSON_TUGMA(kod) + HOLAT_TUGMA(kod) + '</body>');   // 03.11: faqat direktorga — 🛠 Tizim holati
   return html;
 }
@@ -311,4 +320,4 @@ function sahifa(user, kod, bilet) {
 const YOQ = '<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>AKS TIZIM</title></head><body style="font-family:Arial;padding:40px;text-align:center">' +
   '<h2>AKS TIZIM server ishlayapti</h2><p>Ilova fayli (Index.html) hali serverga yuklanmagan.</p></body></html>';
 
-module.exports = { sahifa, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => talqinOl(indexMatn()) };
+module.exports = { sahifa, hisob, HISOB_KIRISH, HISOB_YOQ, oson: osonMatn, TAQIQ, KOP, YOQ, KIRISH, indexBor: () => !!indexMatn(), versiya: () => talqinOl(indexMatn()) };

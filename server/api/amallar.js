@@ -176,6 +176,8 @@ Object.assign(A, require('./kassa'));
 Object.assign(A, require('./ko1'));
 // 🏦 bankVaraq — mijoz pulini bankka topshirish varag'i (PDF, bazaga yozmaydi) — 22.12.2026
 Object.assign(A, require('./bank_varaq'));
+// 💬 Hisob-kitob oynasi (24.12.2026): direktor va buxgalterning o'zaro pul oldi-berdisi — faqat server bazasida, AKS_BAZA ga yozmaydi
+Object.assign(A, require('./hisob_kitob'));
 Object.assign(A, require('./qaytarish'));
 Object.assign(A, require('./bekor_xaridor'));   // ✂ Xaridor tashabbusi bilan bekor qilish (06.11.2026, faqat direktor)   // ↩ KO-2 — mijozga pul qaytarish (06.11.2026, faqat direktor)
 // 🔁 qayta tuzish (Qayta.gs): qaytaKor, qaytaOchiq (o'qish); qaytaSkan, qaytaTekshiruvga, qaytaQaytar (yozuv — yozuv_yondi:qayta bo'lsa);

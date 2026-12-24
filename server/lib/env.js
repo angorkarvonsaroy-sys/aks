@@ -41,6 +41,10 @@ module.exports = {
   uiFayl: E.UI_FAYL || '/opt/aks/private/Index.html',
   xaritaFayl: E.XARITA_FAYL || '/opt/aks/private/Xarita.html',
   osonFayl: E.OSON_FAYL || '/opt/aks/private/Oson.html',   // 11.12.2026: undiruvchining oson oynasi (sinov) — yopiq/Oson.html.age dan ochiladi
+  // 24.12.2026: 💬 Hisob-kitob oynasidagi Claude — kalit FAQAT serverdagi shu faylda (direktor oynaning o'zida kiritadi); CLAUDE_URL — faqat sinov uchun
+  claudeKalit: E.CLAUDE_KALIT || '/opt/aks/private/claude.key',
+  claudeModel: E.CLAUDE_MODEL || 'claude-opus-5-6',
+  claudeUrl: E.CLAUDE_URL || '',
   // 1-kompaniya (Angor Karvon Saroy) jadvali; boshqa kompaniyalar bazadagi kompaniyalar jadvalidan olinadi
   // Telegram bot kaliti (23.10.2026 reja, 1-qadam): faqat /opt/aks/.env da (TG_TOKEN=…); bo'sh bo'lsa — Telegram avvalgidek Koprik orqali. TG_GURUH — hisobot guruhi chat ID.
   tgToken: E.TG_TOKEN || '',
