@@ -33,10 +33,24 @@ function hozirDmyHm() { const d = new Date(Date.now() + 5 * 3600 * 1000), p = n 
 
 // ------------------------------------------------------------------ ma'lumot
 function pdfKunlar(bosh, oxir) { const L = []; let t = utc(bosh).getTime(); const oxT = utc(oxir).getTime(); while (t <= oxT) { L.push(iso(new Date(t))); t += 86400000; } return L; }
-function pdfBosh() { return { m: [0, 0, 0, 0, 0, 0], ij: 0, sv: 0, qiy: 0, jami: 0, yangi: 0 }; }
+function pdfBosh() { return { m: [0, 0, 0, 0, 0, 0], ij: 0, sv: 0, qiy: 0, jami: 0, yangi: 0, jamoa: 0 }; }
 // 25.12.2026 DIREKTOR QARORI: Telegram hisobotida bekor qilingan shartnoma sanalmaydi (opt.bekorsiz — faqat lib/kunlik_xabar.js beradi; PDF o'zgarmagan).
 // «QAYTA TUZILDI» belgili eski shartnoma ham «Bekor qilindi» holatida turadi, lekin sotuv yangi raqamda davom etadi va yangisi («QAYTA TUZISH») baribir
 // sanalmaydi — shuning uchun u avvalgidek bir marta sanaladi. To'lovga tegilmaydi: bekor shartnomaga tushgan pul ham tushum.
+// 25.12.2026 DIREKTOR QARORI: opt.jamoaBosh (faqat Telegram hisoboti beradi) — shu kundan boshlab tuzilgan shartnomalar yangi marketing jamoasiniki,
+// ularning puli k.jamoa ga yig'iladi. Qayta tuzilgan shartnoma («QAYTA TUZISH: … — 27/319 o'rniga») ENG BIRINCHI shartnomasining sanasi bilan
+// hisoblanadi: eski mijozning yangi raqami yangi jamoaga yozilib qolmasin. Eskisi aniqlanmasa — eski shartnoma deb olinadi.
+function jamoaniki(S03, bosh) {
+  const S = {}; S03.forEach(({ x }) => { const no = String(x[0] == null ? '' : x[0]).trim(); if (no) S[no] = x; });
+  return (no0, zaxira) => {   // zaxira — 05 dagi shartnoma sanasi (shartnoma 03 da topilmasa)
+    let no = String(no0 == null ? '' : no0).trim(); const kordim = {};
+    if (!S[no]) { const d = V.iso(zaxira); return !!d && d >= bosh; }
+    while (S[no] && !kordim[no]) { kordim[no] = 1; const izoh = String(S[no][19] == null ? '' : S[no][19]);
+      if (!/QAYTA TUZISH/i.test(izoh)) { const d = V.iso(S[no][2]); return !!d && d >= bosh; }
+      const m = /QAYTA TUZISH:.*?—\s*(\S+)\s+o\S?rniga/i.exec(izoh); no = m ? m[1] : ''; }
+    return false;
+  };
+}
 async function pdfYigish(kunlar, opt = {}) {
   const bekor = h => !!opt.bekorsiz && /bekor/i.test(String(h == null ? '' : h));
   const K = {}; kunlar.forEach(k => K[k] = pdfBosh());
@@ -46,7 +60,8 @@ async function pdfYigish(kunlar, opt = {}) {
     const i = H09_MAQSAD.findIndex(m => m[0] === String(x[6] == null ? '' : x[6])); if (i >= 0) k.m[i]++;
   });
   (await V.qatorlar('04_Ijara_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[1], r[1]); if (k && !bekor(x[2])) k.ij++; });
-  (await V.qatorlar('03_Sotuv_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[2], r[2]);
+  const S03 = await V.qatorlar('03_Sotuv_shartnomalar'), jamoa = opt.jamoaBosh ? jamoaniki(S03, opt.jamoaBosh) : null;
+  S03.forEach(({ x, r }) => { const k = x[0] && kun(x[2], r[2]);
     if (bekor(x[13]) && !/QAYTA TUZILDI/i.test(String(x[19] == null ? '' : x[19]))) return;
     if (k && x[13] !== 'Kutilmoqda' && !/^passiv$/i.test(String(x[13] == null ? '' : x[13]).trim()) && !/QAYTA TUZISH/i.test(String(x[19] == null ? '' : x[19]))) { k.sv++; k.qiy += num(x[25]); } });
   // 17.12.2026 direktor: Passiv shartnoma sotuv soniga kirmaydi (yuqorida), lekin to'lovi tushumda qoladi — bu yerda holat tekshirilmaydi
@@ -54,6 +69,7 @@ async function pdfYigish(kunlar, opt = {}) {
     const k = x[0] && kun(x[1], r[1]); if (!k) return;
     const s = num(x[3]); k.jami += s;
     if (sanaKatak(x[17], r[17]) && V.iso(x[17]) === V.iso(x[1])) k.yangi += s;
+    if (jamoa && jamoa(x[2], x[17])) k.jamoa += s;
   });
   return K;
 }

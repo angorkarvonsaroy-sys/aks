@@ -61,15 +61,17 @@ const pulTG = n => Math.round(n || 0).toLocaleString('ru-RU').replace(/,/g, ' ')
 const hafta = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
 const kunQosh = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 function sanaChiroyli(s) { const [y, m, d] = s.split('-'); return d + '.' + m + '.' + y + ', ' + H_KUNLAR[hafta(s)]; }
-// hisob09b_: tashrif maqsadlari, ijara, sotuv (+ qiymat), tushum (yangi / undirilgan), kunlar bo'yicha tushum
+// 25.12.2026 DIREKTOR QARORI: tushum ikki qatorda — shu kundan boshlab tuzilgan shartnomalar puli (yangi marketing jamoasi) va avvalgi eski shartnomalar puli.
+const JAMOA_BOSH = '2026-12-01';
+// hisob09b_: tashrif maqsadlari, ijara, sotuv (+ qiymat), tushum (yangi jamoa / eski shartnomalar), kunlar bo'yicha tushum
 async function hisob09b(bosh, oxir) {
   const HP = require('../api/hisobot_pdf')._ichki;
-  const kunlar = HP.pdfKunlar(bosh, oxir), K = await HP.pdfYigish(kunlar, { bekorsiz: true });   // 25.12.2026: bekor qilingan shartnoma soniga ham, qiymatiga ham kirmaydi
-  const h = { maqsad: {}, mijoz: 0, ijara: 0, sotuv: 0, qiymat: 0, yangi: 0, tushum: 0, kunlar: {} };
+  const kunlar = HP.pdfKunlar(bosh, oxir), K = await HP.pdfYigish(kunlar, { bekorsiz: true, jamoaBosh: JAMOA_BOSH });   // 25.12.2026: bekor qilingan shartnoma soniga ham, qiymatiga ham kirmaydi
+  const h = { maqsad: {}, mijoz: 0, ijara: 0, sotuv: 0, qiymat: 0, yangi: 0, jamoa: 0, tushum: 0, kunlar: {} };
   kunlar.forEach(k => { const x = K[k];
     x.m.forEach((v, i) => { if (v) { const m = HP.H09_MAQSAD[i][0]; h.maqsad[m] = (h.maqsad[m] || 0) + v; h.mijoz += v; } });
-    h.ijara += x.ij; h.sotuv += x.sv; h.qiymat += x.qiy; h.tushum += x.jami; h.yangi += x.yangi; if (x.jami) h.kunlar[k] = x.jami; });
-  h.undirilgan = h.tushum - h.yangi;
+    h.ijara += x.ij; h.sotuv += x.sv; h.qiymat += x.qiy; h.tushum += x.jami; h.yangi += x.yangi; h.jamoa += x.jamoa; if (x.jami) h.kunlar[k] = x.jami; });
+  h.eski = h.tushum - h.jamoa;
   // 06.11.2026: ↩ mijozga qaytarilgan pul (KO-2) — guruh hisobotida alohida qator (faqat bo'lsa)
   h.qaytarildi = 0; h.qaytSoni = 0; h.qaytKut = 0;   // qaytKut — «Skan kutilmoqda» (pul berilgan, imzoli skan yuklanmagan)
   try { (await V.qatorlar('05q_Qaytarishlar')).forEach(({ x: r }) => { const d = V.iso(r[2]), hl = String(r[13] || ''); if (r[0] == null || r[0] === '' || (hl !== 'Faol' && hl !== 'Skan kutilmoqda') || !d || d < bosh || d > oxir) return; h.qaytarildi += Math.round(Number(r[6]) || 0); h.qaytSoni++; if (hl !== 'Faol') h.qaytKut++; }); } catch (e) { }
@@ -85,8 +87,8 @@ function bloklar(h) {
     if (h.qiymat) L.push('   💼 Shartnoma qiymati — ' + pulTG(h.qiymat) + ' so\'m');
     L.push(''); }
   if (h.tushum) { L.push('💰 <b>TUSHUM — ' + pulTG(h.tushum) + ' so\'m</b>');
-    if (h.yangi) L.push('   🆕 Yangi shartnoma bo\'yicha — ' + pulTG(h.yangi));
-    if (h.undirilgan) L.push('   📥 Undirilgan qarzdorlik — ' + pulTG(h.undirilgan));
+    L.push('   🆕 Yangi marketing jamoasi shartnomalaridan (1-dekabrdan keyingi) — ' + pulTG(h.jamoa));   // 0 bo'lsa ham — ikkala ulush yonma-yon ko'rinsin
+    L.push('   📥 Avvalgi eski shartnomalardan — ' + pulTG(h.eski));
     L.push(''); }
   if (h.qaytarildi) { L.push('↩ <b>MIJOZGA QAYTARILDI (KO-2) — ' + pulTG(h.qaytarildi) + ' so\'m</b> (' + h.qaytSoni + ' ta)' + (h.qaytKut ? ' · ⚠ ' + h.qaytKut + ' tasining imzoli skani yuklanmagan' : '')); L.push(''); }
   return L;
