@@ -64,7 +64,7 @@ function sanaChiroyli(s) { const [y, m, d] = s.split('-'); return d + '.' + m + 
 // hisob09b_: tashrif maqsadlari, ijara, sotuv (+ qiymat), tushum (yangi / undirilgan), kunlar bo'yicha tushum
 async function hisob09b(bosh, oxir) {
   const HP = require('../api/hisobot_pdf')._ichki;
-  const kunlar = HP.pdfKunlar(bosh, oxir), K = await HP.pdfYigish(kunlar);
+  const kunlar = HP.pdfKunlar(bosh, oxir), K = await HP.pdfYigish(kunlar, { bekorsiz: true });   // 25.12.2026: bekor qilingan shartnoma soniga ham, qiymatiga ham kirmaydi
   const h = { maqsad: {}, mijoz: 0, ijara: 0, sotuv: 0, qiymat: 0, yangi: 0, tushum: 0, kunlar: {} };
   kunlar.forEach(k => { const x = K[k];
     x.m.forEach((v, i) => { if (v) { const m = HP.H09_MAQSAD[i][0]; h.maqsad[m] = (h.maqsad[m] || 0) + v; h.mijoz += v; } });

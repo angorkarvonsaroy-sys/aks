@@ -34,15 +34,20 @@ function hozirDmyHm() { const d = new Date(Date.now() + 5 * 3600 * 1000), p = n 
 // ------------------------------------------------------------------ ma'lumot
 function pdfKunlar(bosh, oxir) { const L = []; let t = utc(bosh).getTime(); const oxT = utc(oxir).getTime(); while (t <= oxT) { L.push(iso(new Date(t))); t += 86400000; } return L; }
 function pdfBosh() { return { m: [0, 0, 0, 0, 0, 0], ij: 0, sv: 0, qiy: 0, jami: 0, yangi: 0 }; }
-async function pdfYigish(kunlar) {
+// 25.12.2026 DIREKTOR QARORI: Telegram hisobotida bekor qilingan shartnoma sanalmaydi (opt.bekorsiz — faqat lib/kunlik_xabar.js beradi; PDF o'zgarmagan).
+// «QAYTA TUZILDI» belgili eski shartnoma ham «Bekor qilindi» holatida turadi, lekin sotuv yangi raqamda davom etadi va yangisi («QAYTA TUZISH») baribir
+// sanalmaydi — shuning uchun u avvalgidek bir marta sanaladi. To'lovga tegilmaydi: bekor shartnomaga tushgan pul ham tushum.
+async function pdfYigish(kunlar, opt = {}) {
+  const bekor = h => !!opt.bekorsiz && /bekor/i.test(String(h == null ? '' : h));
   const K = {}; kunlar.forEach(k => K[k] = pdfBosh());
   const kun = (x, r) => sanaKatak(x, r) ? K[V.iso(x)] : null;
   (await V.qatorlar('01b_Tashrif_jurnali')).forEach(({ x, r }) => {
     const k = x[0] && kun(x[1], r[1]); if (!k || Number(x[14]) !== 1) return;
     const i = H09_MAQSAD.findIndex(m => m[0] === String(x[6] == null ? '' : x[6])); if (i >= 0) k.m[i]++;
   });
-  (await V.qatorlar('04_Ijara_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[1], r[1]); if (k) k.ij++; });
+  (await V.qatorlar('04_Ijara_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[1], r[1]); if (k && !bekor(x[2])) k.ij++; });
   (await V.qatorlar('03_Sotuv_shartnomalar')).forEach(({ x, r }) => { const k = x[0] && kun(x[2], r[2]);
+    if (bekor(x[13]) && !/QAYTA TUZILDI/i.test(String(x[19] == null ? '' : x[19]))) return;
     if (k && x[13] !== 'Kutilmoqda' && !/^passiv$/i.test(String(x[13] == null ? '' : x[13]).trim()) && !/QAYTA TUZISH/i.test(String(x[19] == null ? '' : x[19]))) { k.sv++; k.qiy += num(x[25]); } });
   // 17.12.2026 direktor: Passiv shartnoma sotuv soniga kirmaydi (yuqorida), lekin to'lovi tushumda qoladi — bu yerda holat tekshirilmaydi
   (await V.qatorlar('05_Tolovlar')).forEach(({ x, r }) => {
