@@ -1,10 +1,11 @@
 // AKS TIZIM — 💬 HISOB-KITOB oynasi: direktor va buxgalterning o'zaro pul oldi-berdisi (24.12.2026, direktor so'rovi).
-// Sahifa: /hisob-kitob (lib/hk_sahifa.html). Bu yerda — amallar (POST /api/rpc): hkHolat, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkQolda, hkRasm, hkSinovYangi, hkKalit*.
+// Sahifa: /hisob-kitob (lib/hk_sahifa.html). Bu yerda — amallar (POST /api/rpc): hkHolat, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkTakror, hkQolda, hkRasm, hkSinovYangi, hkKalit*.
 // XONA: «x<xodim_id>» — direktor va shu xodimning haqiqiy hisobi; «sinov-<n>» — direktor ikkala tomon bo'lib sinab ko'radigan alohida xona.
 // Huquq: admin (direktor) yoki «hisob_kitob». Xodim FAQAT o'z xonasini ko'radi va faqat o'z nomidan yozadi.
 // QOIDALAR: 1) yozuv ikkinchi tomon «To'g'ri» desa hisobga kiradi — o'zi yozganini o'zi tasdiqlay olmaydi (server tekshiradi);
 //   2) hech narsa o'chirilmaydi (sql/011: UPDATE va DELETE bazaning o'zida yopiq), xato yozuv tuzatish qatori bilan yopiladi;
 //   3) arifmetika — lib/hk_hisob.js; Claude faqat gapni yozuvga ajratadi (lib/hk_claude.js), u bo'lmasa lib/hk_ajrat.js.
+//   4) bor yozuvga o'xshagan gap yozuvga TUSHMAYDI: ushlab turiladi va so'raladi (sql/012, lib/hk_takror.js); nima bo'lganini dastur aytadi, Claude emas.
 // AKS_BAZA jadvaliga bu oyna HECH NARSA YOZMAYDI.
 'use strict';
 const S = require('./sessiya');
@@ -14,6 +15,7 @@ const AJ = require('../lib/hk_ajrat');
 const C = require('../lib/hk_claude');
 const SV = require('../lib/hk_savol');
 const OV = require('../lib/hk_ovoz');
+const TK = require('../lib/hk_takror');
 
 const HUQUQ = 'hisob_kitob';
 const s = v => String(v == null ? '' : v).trim();
@@ -66,17 +68,17 @@ async function hkHolat([kodSes, d]) {
   const vs = require('./ui').hisobVs();
   if (d.belgi && d.belgi === b) return { bir: true, vs };
   const soni = Math.min(Math.max(Number(d.soni) || 60, 20), 1000);
-  const [M, Y] = await Promise.all([
-    q(`SELECT x.id::int, x.kim, x.fish, x.matn, x.usul, x.javob_id::int, x.vaqt, t.turi, t.manba, t.izoh, (SELECT array_agg(f.id::int ORDER BY f.id) FROM hk_fayl f WHERE f.xabar_id = x.id) AS rasm
-       FROM hk_xabar x LEFT JOIN hk_tahlil t ON t.xabar_id = x.id WHERE x.xona = $1 ORDER BY x.id DESC LIMIT $2`, [X.xona, soni + 1]).then(r => r.rows),
-    yozuvlar(X.xona)]);
+  // uchalasi bitta lahzadan o'qiladi: aks holda gap yangi, yozuv yoki savol eski bo'lib ko'rinib qolishi mumkin
+  const [M, Y, TS] = await tx(async c => { await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    return [(await c.query(`SELECT x.id::int, x.kim, x.fish, x.matn, x.usul, x.javob_id::int, x.vaqt, t.turi, t.manba, t.izoh, (SELECT array_agg(f.id::int ORDER BY f.id) FROM hk_fayl f WHERE f.xabar_id = x.id) AS rasm
+       FROM hk_xabar x LEFT JOIN hk_tahlil t ON t.xabar_id = x.id WHERE x.xona = $1 ORDER BY x.id DESC LIMIT $2`, [X.xona, soni + 1])).rows, await yozuvlar(X.xona, c), await takrorlar(c, X.xona)]; });
   const yana = M.length > soni; if (yana) M.pop(); M.reverse();
   // tahlilsiz qolib ketgan xabar (server qayta yuklangan paytga to'g'ri kelgan) — qaytadan o'qiladi
   M.filter(m => (m.kim === 'd' || m.kim === 'b') && m.usul !== 'qolda' && !m.turi && Date.now() - new Date(m.vaqt) > 100000).slice(0, 3).forEach(m => tahlil(m.id).catch(() => {}));
   const T = tuzatilgan(Y), dan = M.length ? M[0].id : 0;
   Y.forEach(y => { y.tuzatildi = T[y.id] || ''; });
   return { belgi: b, vs, xona: X.sinov ? 'sinov' : X.xona, kim: X.kim, sinov: X.sinov, hamkor: X.hamkor, ozi: X.sinov ? (X.kim === 'd' ? 'Direktor' : 'Buxgalter') : u.fish, admin: u.admin,
-    xonalar: u.admin ? X.royxat : [], hisob: H.hisobla(Y), xabarlar: M, yozuvlar: d.hammasi ? Y : Y.filter(y => y.xabar_id >= dan || y.holat === 'kutmoqda'), yana, claude: C.bor(), ovoz: OV.bor(), ovozOchiq: u.admin && OV.ochiq(), bugun: bugun() };
+    xonalar: u.admin ? X.royxat : [], hisob: H.hisobla(Y), xabarlar: M, yozuvlar: d.hammasi ? Y : Y.filter(y => y.xabar_id >= dan || y.holat === 'kutmoqda'), savollar: TS.filter(t => !t.javob || t.xabar_id >= dan), yana, claude: C.bor(), ovoz: OV.bor(), ovozOchiq: u.admin && OV.ochiq(), bugun: bugun() };
 }
 // bosh sahifadagi tugma uchun: menga tegishli, tasdiq kutayotgan yozuvlar soni
 async function hkSoni([kodSes]) {
@@ -134,37 +136,132 @@ async function hkYubor([kodSes, d]) {
 
 // ---------------------------------------------------------------- o'qish: gap → yozuv (fonda)
 const jarayonda = new Set();
+const qulf = (c, X) => c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hk:' + X.xona]);   // bitta xonada yozuv qo'shish/tuzatish navbat bilan
+
+// --- takror savoli: o'xshash yozuv hk_takror'da kutib turadi, yozgan odam «takror» yoki «alohida» deydi (gap bilan yoki tugma bilan)
+const TKUST = `t.id::int, t.xabar_id::int, t.kim, t.yozuvlar, t.eski::int[] AS eski, j.javob`;
+const takrorlar = async (c, xona, ochiq) => (await (c || pool).query(`SELECT ${TKUST} FROM hk_takror t LEFT JOIN hk_takror_javob j ON j.takror_id = t.id WHERE t.xona = $1 ${ochiq ? 'AND j.takror_id IS NULL' : ''} ORDER BY t.id`, [xona])).rows;
+async function takrorSora(c, X, m, L) {   // L: [{y, e}] — ushlab turiladi va so'raladi
+  const E = [...new Map(L.map(z => [z.e.id, z.e])).values()], yz = L.map(z => z.y);
+  const tid = (await c.query('INSERT INTO hk_takror (xona, xabar_id, kim, yozuvlar, eski) VALUES ($1,$2,$3,$4,$5) RETURNING id::int', [X.xona, m.id, m.kim, JSON.stringify(yz), E.map(e => e.id)])).rows[0].id;
+  await xabarQosh(c, X, null, { kim: 'c', matn: TK.GAP.savol(yz, E, m.kim), usul: 'savol:' + tid, javob_id: m.id });
+}
+async function takrorYop(c, X, t, javob, u, xid) {   // t — ochiq savol. Javob bazaga bir marta tushadi, gap natijadan tuziladi
+  const r = await c.query('INSERT INTO hk_takror_javob (takror_id, javob, xodim_id, fish) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING takror_id', [t.id, javob, u.id, u.fish]);
+  if (!r.rows.length) return false;
+  let matn;
+  if (javob === 'takror') { const Y = await yozuvlar(X.xona, c); matn = TK.GAP.takror(Y.filter(y => t.eski.includes(y.id)), t.kim); }
+  else { const I = []; for (const y of t.yozuvlar) I.push(await yozuvQosh(c, X, t.kim, u, t.xabar_id, y)); matn = TK.GAP.alohida(t.yozuvlar, I); }
+  await xabarQosh(c, X, null, { kim: 'c', matn, usul: 'dastur', javob_id: xid || t.xabar_id });
+  return true;
+}
+// savol ochiq emas, odam esa «takror ekan» dedi: ortiqcha yozuv o'zi qaytarib olinadi. Faqat o'ziniki va hali tasdiqlanmagani; → odamga aytiladigan gap
+async function takrorQaytar(c, X, m, u, claudeN) {
+  const Y = await yozuvlar(X.xona, c), T = TK.tirik(Y), hozir = Date.now(), egiz = y => T.filter(e => e.id < y.id && TK.oxshash(y, e, hozir)).slice(-1)[0];
+  const aniq = TK.raqamlar(m.matn), N = Y.filter(y => aniq.includes(y.id)).sort((a, b) => b.id - a.id);
+  let y = null;
+  if (N.length > 1 && !TK.pulBir(N[0], N[1])) return TK.GAP.topilmadi;
+  if (N.length) y = N[0];
+  else if (/№\s*\d/.test(m.matn)) return TK.GAP.topilmadi;
+  else {   // raqam aytilmagan: faqat odamning ENG OXIRGI yozuvi, oldingisiga o'xshasa va o'zi alohida deb aytmagan bo'lsa
+    const SV2 = await takrorlar(c, X.xona), Q = (await c.query('SELECT id::int, matn FROM hk_xabar WHERE id = ANY($1)', [T.map(z => z.xabar_id)])).rows;
+    const ayri = new Set([...SV2.filter(t => t.javob === 'alohida').map(t => t.xabar_id), ...Q.filter(x => TK.ataylab(x.matn)).map(x => x.id)]);
+    const mos = z => z.kim === m.kim && z.holat === 'kutmoqda' && !z.juft && !ayri.has(z.xabar_id) && egiz(z), ox = T.filter(z => z.kim === m.kim).slice(-1)[0];
+    if (ox && SV2.some(t => t.javob === 'takror' && t.kim === m.kim && t.xabar_id > ox.xabar_id)) return TK.GAP.yopilgan;
+    y = Y.find(z => z.id === claudeN && mos(z)) || (ox && mos(ox) ? ox : null);
+    if (!y) return ox && ox.holat === 'tasdiq' && !ayri.has(ox.xabar_id) && egiz(ox) ? TK.GAP.tasdiqlangan(ox) : TK.GAP.topilmadi;
+  }
+  if (y.holat === 'tasdiq') return TK.GAP.tasdiqlangan(y);
+  if (y.holat !== 'kutmoqda') return TK.GAP.bolgan(y);
+  if (y.kim !== m.kim) return TK.GAP.begona(y);
+  if (y.juft) return TK.GAP.juft(y);
+  const r = await c.query(`INSERT INTO hk_qaror (yozuv_id, qaror, kim, xodim_id, fish, sabab) VALUES ($1,'qaytdi',$2,$3,$4,'Takror') ON CONFLICT DO NOTHING RETURNING yozuv_id`, [y.id, m.kim, u.id, u.fish]);
+  if (!r.rows.length) return TK.GAP.bolgan(await yozuvOl(c, X, y.id));   // shu payt ikkinchi tomon qaror qilib ulgurdi
+  return TK.GAP.qaytdi(y, egiz(y));
+}
+// gap ochiq savolga javobmi? «ha / yo'q» — faqat savol dasturning oxirgi gapi bo'lsa
+async function takrorJavobi(m, t) {
+  const J = TK.javobOl(m.matn), P = TK.pullari(m.matn);
+  if (t && P.some(p => !t.yozuvlar.some(y => Number(y.tiyin) === p.tiyin))) return '';   // boshqa summa ham aytilgan — to'liq o'qiladi
+  if (!t) return J.j === 'takror' && J.kuchli && !P.length ? 'takror' : '';
+  if (J.j === 'ha' || J.j === 'yoq') { const o = (await q(`SELECT usul FROM hk_xabar WHERE xona = $1 AND id < $2 AND kim = 'c' ORDER BY id DESC LIMIT 1`, [m.xona, m.id])).rows[0]; return o && o.usul === 'savol:' + t.id ? (J.j === 'ha' ? 'takror' : 'alohida') : ''; }
+  return J.j;
+}
+
 async function tahlil(xid) {
   if (jarayonda.has(xid)) return; jarayonda.add(xid);
   try {
     const m = (await q(`SELECT x.id::int, x.xona, x.kim, x.xodim_id, x.fish, x.matn FROM hk_xabar x LEFT JOIN hk_tahlil t ON t.xabar_id = x.id WHERE x.id = $1 AND x.kim IN ('d','b') AND t.xabar_id IS NULL`, [xid])).rows[0];
     if (!m) return;
     const X = { xona: m.xona, kim: m.kim }, u = { id: m.xodim_id, fish: m.fish };
-    let r = null, manba = 'oddiy', xato = '';
+    const ochiq = (await takrorlar(null, m.xona, true)).filter(t => t.kim === m.kim && t.xabar_id < m.id).slice(-1)[0] || null;
+    let tj = await takrorJavobi(m, ochiq), tn = null, r = null, manba = 'oddiy', xato = '';
     const Y = await yozuvlar(m.xona);
-    if (C.bor()) { try { r = await claudeAjrat(m, Y); manba = 'claude'; } catch (e) { xato = C.sabab(e); console.error('hk claude:', e && e.status || '', xato); } }
-    if (!r) { r = AJ.ajrat(m.matn, m.kim); r.savol = ''; r.filtr = null; }
+    if (!tj || tj === 'noaniq') {
+      if (C.bor()) { try { r = await claudeAjrat(m, Y, ochiq); manba = 'claude'; if (r.takrorJavob) { tj = r.takrorJavob; tn = r.takrorYozuv; } } catch (e) { xato = C.sabab(e); console.error('hk claude:', e && e.status || '', xato); } }
+      if (!r) { r = AJ.ajrat(m.matn, m.kim); r.savol = ''; r.filtr = null; r.yozuvlar.forEach(y => { y.sana = bugun(); y.bugungi = true; }); }
+    } else r = { turi: 'javob', yozuvlar: [], savol: '', filtr: null };
+    if (tj === 'alohida' && !ochiq) tj = '';
+    if (tj === 'noaniq' && (r.yozuvlar.length || r.turi === 'savol')) tj = '';
+    // Claude to'lovni qaytarmay, «bu bor-ku, takrormi?» deb qo'ysa — to'lov yo'qolmasin: dastur o'zi ajratib, tartib bilan so'raydi
+    if (manba === 'claude' && !tj && r.turi === 'gap' && TK.davo(r.savol) && TK.pullari(m.matn).length) { r = Object.assign(AJ.ajrat(m.matn, m.kim), { savol: '', filtr: null }); r.yozuvlar.forEach(y => { y.sana = bugun(); y.bugungi = true; }); }
     let javob = '', kimdan = 'dastur';   // javobni kim yozdi: 'claude' yoki 'dastur' — oynada shu nom chiqadi (29.12.2026: dastur javobi «Claude» deb ko'rinib, chalg'itgan edi)
-    if (r.turi === 'savol' && !r.yozuvlar.length) ({ javob, kimdan } = await savolJavob(m, Y, r.filtr, manba === 'claude'));
+    if (r.turi === 'savol' && !r.yozuvlar.length && !tj) ({ javob, kimdan } = await savolJavob(m, Y, r.filtr, manba === 'claude'));
     else if (r.savol) { javob = r.savol; kimdan = manba === 'claude' ? 'claude' : 'dastur'; }
     await tx(async c => {
-      await tahlilQosh(c, xid, r.turi, manba, xato);
-      for (const y of r.yozuvlar) await yozuvQosh(c, X, m.kim, u, xid, Object.assign({ usul: manba }, y));
-      if (javob) await xabarQosh(c, X, null, { kim: 'c', matn: javob, usul: kimdan, javob_id: xid });
+      await qulf(c, X);
+      await tahlilQosh(c, xid, tj ? 'javob' : r.turi, manba, xato);
+      let O = (await takrorlar(c, X.xona, true)).filter(t => t.kim === m.kim), aytildi = false, L = r.yozuvlar.map(y => Object.assign({ usul: manba }, y));
+      const mos = (t, y) => t.yozuvlar.some(w => TK.oxshash(y, Object.assign({}, w, { vaqt: new Date() }), Date.now()));   // y — shu ochiq savoldagi to'lovning o'zi
+      const savolCl = kimdan === 'claude' && TK.davo(javob);   // Claude hisobdagi ish yoki takror haqida gapirgan — bu gap chiqmaydi
+      const ayt = (matn, usul) => { aytildi = true; return xabarQosh(c, X, null, { kim: 'c', matn, usul: usul || 'dastur', javob_id: xid }); };
+      if (ochiq && (tj === 'takror' || tj === 'alohida')) {
+        const t = O.find(z => z.id === ochiq.id); L = L.filter(y => !mos(ochiq, y)); O = O.filter(z => z !== t);
+        if (t && await takrorYop(c, X, t, tj, u, xid)) aytildi = true; else await ayt(TK.GAP.yopilgan);   // shu payt tugma bilan javob berilgan
+      } else if (tj === 'takror' && !L.length) await ayt(await takrorQaytar(c, X, m, u, tn));
+      const alohida = TK.ataylab(m.matn), S = [];
+      for (const y of L) {
+        const t = O.find(z => mos(z, y));
+        if (t) {   // shu to'lov haqidagi savol hali javobsiz — ikkinchi savol ochilmaydi
+          if (alohida) { await takrorYop(c, X, t, 'alohida', u, xid); O = O.filter(z => z !== t); aytildi = true; } else await ayt(TK.GAP.eslatma(t.yozuvlar, t.eski), 'savol:' + t.id);
+          continue;
+        }
+        const T = TK.tirik(await yozuvlar(X.xona, c));
+        let e = alohida ? null : TK.topEski(y, T, Date.now());
+        if (!e && !alohida && savolCl && /takror|ikki marta/.test(AJ.lot(javob).toLowerCase())) e = T.filter(z => TK.pulBir(z, y)).slice(-1)[0] || null;   // Claude «takrormi?» deb so'ragan, lekin raqamini aytmagan
+        if (e) S.push({ y, e }); else await yozuvQosh(c, X, m.kim, u, xid, y);
+      }
+      if (S.length) { await takrorSora(c, X, m, S); aytildi = true; }
+      if (tj === 'noaniq' && O.some(z => z.id === ochiq.id)) await ayt(TK.GAP.tushunmadim, 'savol:' + ochiq.id);
+      if (javob && !(savolCl && (aytildi || L.length))) await xabarQosh(c, X, null, savolCl ? { kim: 'c', matn: TK.GAP.ozgarmadi, usul: 'dastur', javob_id: xid } : { kim: 'c', matn: javob, usul: kimdan, javob_id: xid });
     });
   } catch (e) { if (e.code !== '23505') throw e; }   // 23505 — boshqa jarayon ulgurgan
   finally { jarayonda.delete(xid); }
+}
+// hkTakror(kod, { xona, tomon, id, javob }) — savol ostidagi tugma
+async function hkTakror([kodSes, d]) {
+  d = d || {};
+  const u = await kir(kodSes), X = await xonaOl(u, d.xona, d.tomon), tid = id(d.id), javob = s(d.javob);
+  if (!['takror', 'alohida'].includes(javob)) throw new S.Xato('Javob ko\'rsatilmagan.');
+  await tx(async c => {
+    await qulf(c, X);
+    const t = (await takrorlar(c, X.xona)).find(z => z.id === tid); if (!t) throw new S.Xato('Savol topilmadi.');
+    if (t.kim !== X.kim) throw new S.Xato('Bu savolga yozuvni yozgan odam javob beradi.');
+    if (t.javob || !(await takrorYop(c, X, t, javob, u))) throw new S.Xato('Bu savolga allaqachon javob berilgan. Oynani yangilang.');
+  });
+  return { ok: true };
 }
 const TURN = { d_b: 'direktor buxgalterga berdi', b_d: 'buxgalter direktorga berdi', kirim: 'buxgalter tashqaridan oldi', chiqim: 'buxgalter to\'ladi/topshirdi', kochir: 'pul egasi o\'zgardi', bosh_b: 'boshlang\'ich: buxgalterda turgan pul', bosh_d: 'boshlang\'ich: direktorning qarzi', noaniq: 'noaniq' };
 const HOLN = { kutmoqda: 'tasdiq kutmoqda', tasdiq: 'tasdiqlangan', rad: 'rad etilgan', qaytdi: 'qaytarib olingan', bajarildi: 'bajarilgan', aniqlandi: 'aniqlangan' };
 const qisqa = y => [y.sana, (y.storno_id ? 'BEKOR QILUVCHI: ' : '') + (y.reja ? 'TOPSHIRIQ: ' : '') + TURN[y.tur], H.pul(y.tiyin, y.valyuta), y.tomon && 'tomon: ' + y.tomon, y.egasi && 'kimning puli: ' + y.egasi + (y.egasi2 ? ' → ' + y.egasi2 : ''), y.nima && 'nima: ' + y.nima, HOLN[y.holat]].filter(Boolean).join(' | ');
 
-async function claudeAjrat(m, Y) {
+async function claudeAjrat(m, Y, ochiq) {
   const T = (await q(`SELECT id::int, kim, matn FROM hk_xabar WHERE xona = $1 AND id < $2 ORDER BY id DESC LIMIT 12`, [m.xona, m.id])).rows.reverse();
   const f = (await q('SELECT mime, baytlar FROM hk_fayl WHERE xabar_id = $1 ORDER BY id LIMIT 1', [m.id])).rows[0];
   const egalar = [...new Map(Y.flatMap(y => [y.egasi, y.egasi2]).filter(Boolean).map(z => [H.kalit(z), z])).values()].slice(-40);
   const r = await C.ajrat({ kim: m.kim, matn: m.matn, bugun: bugun(), egalar, rasm: f ? { mime: f.mime, b64: f.baytlar.toString('base64') } : null,
-    tarix: T.map(z => ({ kim: z.kim, matn: s(z.matn).slice(0, 400), yozuv: Y.filter(y => y.xabar_id === z.id).map(qisqa).join('; ') })) });
+    ochiq: ochiq ? TK.GAP.savol(ochiq.yozuvlar, Y.filter(y => ochiq.eski.includes(y.id)), m.kim) : '',
+    tarix: T.map(z => ({ kim: z.kim, matn: s(z.matn).slice(0, 400), yozuv: Y.filter(y => y.xabar_id === z.id).map(y => '№' + y.id + ' | ' + qisqa(y)).join('; ') })) });
   const bor = new Set(AJ.summalar(m.matn).map(z => z.tiyin + z.valyuta)), bor2 = new Set(AJ.summalar(m.matn).map(z => z.tiyin)), oldin = new Set(T.flatMap(z => AJ.summalar(z.matn).map(k => k.tiyin)));
   const yoz = (Array.isArray(r.yozuvlar) ? r.yozuvlar : []).slice(0, 20).map(y => {
     const tiyin = Math.round(Number(y.summa) * 100);
@@ -172,9 +269,10 @@ async function claudeAjrat(m, Y) {
     const val = y.valyuta === 'USD' ? 'USD' : 'UZS';
     let shubha = ''; if (!bor.has(tiyin + val)) shubha = f ? 'Summa rasmdan o\'qildi, solishtiring.' : bor2.has(tiyin) ? 'So\'mmi yoki dollarmi, tekshiring.' : oldin.has(tiyin) ? 'Summa oldingi gapdan olindi, tekshiring.' : 'Bu summa gapning o\'zida topilmadi, tekshiring.';
     let tur = y.tur; if (tur === 'kochir' && !(s(y.egasi) || s(y.egasi2))) tur = 'noaniq';
-    return { tur, tiyin, valyuta: val, tomon: y.tomon, egasi: y.egasi, egasi2: tur === 'kochir' ? y.egasi2 : '', nima: y.nima, shakl: y.shakl, sana: sanaOl(y.sana), reja: !!y.topshiriq || r.turi === 'topshiriq', shubha };
+    return { tur, tiyin, valyuta: val, tomon: y.tomon, egasi: y.egasi, egasi2: tur === 'kochir' ? y.egasi2 : '', nima: y.nima, shakl: y.shakl, sana: sanaOl(y.sana), bugungi: !s(y.sana), reja: !!y.topshiriq || r.turi === 'topshiriq', shubha, takror: Number(y.takror) || null };
   }).filter(Boolean);
-  return { turi: yoz.length ? (yoz.every(y => y.reja) ? 'topshiriq' : 'yozuv') : (r.turi === 'savol' ? 'savol' : 'gap'), yozuvlar: yoz, savol: s(r.savol).slice(0, 500), filtr: r.filtr || null };
+  return { turi: yoz.length ? (yoz.every(y => y.reja) ? 'topshiriq' : 'yozuv') : (r.turi === 'savol' ? 'savol' : 'gap'), yozuvlar: yoz, savol: s(r.savol).slice(0, 500), filtr: r.filtr || null,
+    takrorJavob: ['takror', 'alohida'].includes(r.takror_javob) ? r.takror_javob : '', takrorYozuv: Number(r.takror_yozuv) || null };
 }
 function sanaOl(v) {   // faqat haqiqiy va mantiqiy sana (bir yil ichida, kelajakda emas), aks holda — bugun
   v = s(v); if (!/^\d{4}-\d\d-\d\d$/.test(v)) return bugun();
@@ -284,7 +382,7 @@ async function hkTuzat([kodSes, d]) {
   const u = await kir(kodSes), X = await xonaOl(u, d.xona, d.tomon), bekor = !!d.bekor, M = bekor ? null : maydon(d), sabab = s(d.sabab);
   if (!sabab) throw new S.Xato('Nima uchun tuzatilayotganini qisqa yozing.');
   await tx(async c => {
-    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hk:' + X.xona]);   // bitta yozuvga ikki tuzatish bir paytda tushmasin
+    await qulf(c, X);   // bitta yozuvga ikki tuzatish bir paytda tushmasin
     const y = await yozuvOl(c, X, d.id);
     if (y.reja || y.storno_id) throw new S.Xato('Bu qatorni tuzatib bo\'lmaydi. Asl yozuvni tuzating.');
     const nima = 'Tuzatish (№' + y.id + ', ' + H.pul(y.tiyin, y.valyuta) + '): ' + sabab;
@@ -351,5 +449,5 @@ async function hkOvozKalit([kodSes, kalit]) {
   return { ok: true };
 }
 
-module.exports = { hkHolat, hkSoni, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkQolda, hkRasm, hkSinovYangi, hkKalitHolat, hkKalitQoy, hkOvoz, hkOvozKalit };
+module.exports = { hkHolat, hkSoni, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkTakror, hkQolda, hkRasm, hkSinovYangi, hkKalitHolat, hkKalitQoy, hkOvoz, hkOvozKalit };
 Object.defineProperty(module.exports, '_ichki', { value: { kiraOladi, tahlil, HUQUQ }, enumerable: false });

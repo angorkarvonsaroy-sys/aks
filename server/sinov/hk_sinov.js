@@ -65,5 +65,20 @@ teng('savol belgisi: nima tushdi', A.ajrat('kechadan beri nima tushdi', 'd').tur
   teng('ovoz: boshqa fayl', /ovoz emas/.test(xato(() => OV.ovozTekshir('data:audio/mp4;base64,' + b64(Buffer.alloc(3000, 65))))), true); teng('ovoz: rasm', /o'qilmadi/.test(xato(() => OV.ovozTekshir('data:image/png;base64,AAAA'))), true);
   teng('ovoz: kalitsiz yopiq', OV.bor(), false); }
 
+// 7) takror: avval so'raladi. Javobni o'qish, o'xshashlik, gap bilan natija mosligi
+{ const TK = require('../lib/hk_takror');
+  const J = { "Ha, takror": 'takror', "takror edi": 'takror', 'такрор': 'takror', 'Ха такрор экан': 'takror', "ikki marta aytib yubordim": 'takror', "takror ikkinchisini olib tashla": 'takror', "yo'q takror": 'takror', "o'shaning o'zi": 'takror', "alohida emas": 'takror', "bitta to'lov": 'takror',
+    "Yo'q, alohida": 'alohida', "alohida to'lov": 'alohida', "takror emas": 'alohida', "Йўқ, такрор эмас, алоҳида": 'alohida', "ikki marta berdim": 'alohida', "boshqa to'lov": 'alohida', "ikkalasi ham berilgan": 'alohida', "takror emas ikkinchi marta berdim": 'alohida',
+    "ha": 'ha', "Ҳа.": 'ha', "yo'q": 'yoq', "Йўқ": 'yoq', "takrormi?": '', "takror yozuv bormi": '', "qancha pul qoldi": '', "rahmat": '', "Sardorga 5 mln berdim": '', "alohida yoki takror bilmayman": 'noaniq' };
+  Object.entries(J).forEach(([g, k]) => teng('takror javobi: ' + g, TK.javobOl(g).j, k));
+  teng('ataylab: yana', [TK.ataylab("yana 2 mln berdim"), TK.ataylab("Яна икки миллион бердим"), TK.ataylab("ikkinchi marta berdim 2 mln"), TK.ataylab("yana bir marta aytaman, 2 mln berdim"), TK.ataylab("azimga 2 mln berdim")], [true, true, true, false, false]);
+  const e = o => Object.assign({ id: 5, tur: 'd_b', tiyin: 2e8, valyuta: 'UZS', tomon: '', egasi: '', egasi2: '', nima: 'benzin uchun', sana: '2026-12-29', reja: false, holat: 'kutmoqda', vaqt: new Date() }, o), ox = (a, b) => TK.oxshash(e(a), e(b), Date.now());
+  teng('o\'xshash', [ox({}, {}), ox({ nima: "azimga ikki million so'm berdim benzin uchun" }, {}), ox({ nima: 'binzin' }, {}), ox({ nima: '' }, {}), ox({ nima: 'бензин учун' }, {}), ox({ tur: 'noaniq' }, {})], [true, true, true, true, true, true]);
+  teng('o\'xshamas', [ox({ tiyin: 3e8 }, {}), ox({ valyuta: 'USD' }, {}), ox({ nima: 'svet uchun' }, {}), ox({ tur: 'b_d' }, {}), ox({ sana: '2026-12-28' }, {}), ox({ reja: true }, {}), ox({ tur: 'chiqim', tomon: 'Sardor', nima: '' }, { tur: 'chiqim', tomon: 'Botir', nima: '' })], [false, false, false, false, false, false, false]);
+  teng('odam nomi qo\'shimchali', ox({ tur: 'chiqim', tomon: 'Sardorga', nima: '' }, { tur: 'chiqim', tomon: 'Sardor', nima: '' }), true);
+  teng('bekor qilingan va qaytarilgani hisobga olinmaydi', TK.tirik([e({}), e({ id: 6, holat: 'qaytdi' }), e({ id: 7, holat: 'tasdiq' }), e({ id: 8, holat: 'tasdiq', storno_id: 7 }), e({ id: 9, holat: 'rad' })]).map(y => y.id), [5]);
+  teng('yozuv raqami', [TK.raqamlar('№6 takror'), TK.raqamlar('6-yozuv takror'), TK.raqamlar('ikkinchisi takror')], [[6], [6], []]);
+  teng('Claude\'ning ish haqidagi gapi', ["Yangi yozuv qo'shilmadi.", "Bu №5 ning takrorimi?", "№6 ni olib tashladim.", "3 000 000 so'm kimga berildi?", "Bu pul hisobga kirmaydi."].map(TK.davo), [true, true, true, false, false]); }
+
 console.log((yom ? '✗ ' + yom + ' ta xato, ' : '✓ ') + ok + ' ta to\'g\'ri');
 process.exit(yom ? 1 : 0);
