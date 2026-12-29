@@ -45,8 +45,8 @@ module.exports = {
   claudeKalit: E.CLAUDE_KALIT || '/opt/aks/private/claude.key',
   claudeModel: E.CLAUDE_MODEL || 'claude-opus-5-6',
   claudeUrl: E.CLAUDE_URL || '',
-  // 29.12.2026: 🎤 iPhone ovozi (lib/hk_ovoz.js). ovozOchiq — direktor ovozi ElevenLabs'ga yuborilishiga ROZI bo'lgandan keyin shu yerda true qilinadi; OVOZ_* — faqat sinov uchun
-  ovozOchiq: E.OVOZ_OCHIQ === '1' || false,
+  // 29.12.2026: 🎤 iPhone ovozi (lib/hk_ovoz.js). Direktor rozi bo'ldi (29.12.2026): FAQAT iPhone'dagi ovoz ElevenLabs'ga yuboriladi, Samsung'dagisi emas. OVOZ_OCHIQ=0 — o'chirib qo'yish; qolgan OVOZ_* — sinov uchun
+  ovozOchiq: E.OVOZ_OCHIQ !== '0',
   ovozKalit: E.OVOZ_KALIT || '/opt/aks/private/ovoz.key',
   ovozUrl: E.OVOZ_URL || 'https://api.elevenlabs.io',
   // 1-kompaniya (Angor Karvon Saroy) jadvali; boshqa kompaniyalar bazadagi kompaniyalar jadvalidan olinadi

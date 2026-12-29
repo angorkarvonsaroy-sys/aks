@@ -67,7 +67,7 @@ function olcha(){var v=window.visualViewport,h=window.innerHeight,R=document.doc
 olcha();addEventListener('resize',olcha);addEventListener('orientationchange',function(){setTimeout(olcha,300)});if(window.visualViewport)visualViewport.addEventListener('resize',olcha);
 // ---- alifbo: ilovadagi tanlov (aks_alifbo) bilan bir xil; odamlar yozgan gap o'girilmaydi
 function kr(){return ls('aks_alifbo')==='kr'}
-function lk(t){var S=['AKS TIZIM','AKS','ElevenLabs','iPhone','Apple','sk_','Claude','API','Chrome','sk-ant-','platform.claude.com','claude.ai/settings/billing','claude.ai','Organization','Settings','Billing','API keys','API credits','Link organization','Create key','Somewhere else','Linked account','Scope','Expires','Default','Never','Copy'];S.sort(function(a,b){return b.length-a.length});
+function lk(t){var S=['AKS TIZIM','AKS','Improve the models for everyone','Terms and privacy','Update your choice','Speech to Text','Restrict Key','Credit Limit','Data use','ElevenLabs','iPhone','Apple','sk_','Claude','API','Chrome','sk-ant-','platform.claude.com','claude.ai/settings/billing','claude.ai','Organization','Settings','Billing','API keys','API credits','Link organization','Create key','Create Key','Somewhere else','Linked account','Scope','Expires','Default','Never','Copy'];S.sort(function(a,b){return b.length-a.length});
  S.forEach(function(w,i){t=t.split(w).join('\u0001'+i+'\u0002')});t=t.replace(/[ʻʼ‘’`]/g,"'");
  [["O'",'Ў'],["o'",'ў'],["G'",'Ғ'],["g'",'ғ'],['Sh','Ш'],['sh','ш'],['Ch','Ч'],['ch','ч'],['Yo','Ё'],['yo','ё'],['Yu','Ю'],['yu','ю'],['Ya','Я'],['ya','я'],['Ye','Е'],['ye','е']].forEach(function(d){t=t.split(d[0]).join(d[1])});
  t=t.replace(/(^|[^A-Za-zЀ-ӿ])([Ee])/g,function(m,a,b){return a+(b==='E'?'Э':'э')});
@@ -205,12 +205,22 @@ function kalit(){oyna(function(o){o.appendChild(el('h2','',T("Claude'ni ulash"))
  o.appendChild(el('p','',T('Kalit faqat shu oynaga yoziladi. Uni hech kimga yubormang, Telegramga ham tashlamang.')));
  var l=el('label','',T('API kaliti (sk-ant- bilan boshlanadi)')),i=el('input');i.type='password';i.autocomplete='off';i.id='klt';l.htmlFor='klt';o.appendChild(l);o.appendChild(i);var x=xatoQ(o),t=el('div','t2');
  t.appendChild(tg('Ulash','o',function(b){if(!i.value.trim()){x.textContent=T('Kalitni qo\'ying.');return}b.disabled=true;x.textContent=T('Tekshirilyapti…');rpc1('hkKalitQoy',[i.value.trim()]).then(function(r){i.value='';x.textContent='';b.remove();[q,l,i].forEach(function(z){z.hidden=true});p.textContent=r.sinov?T('✓ Claude ulandi va sinov gapini to\'g\'ri tushundi. Endi oynada gap yozib ko\'ring.'):T('Kalit saqlandi, lekin sinovdan o\'tmadi. ')+T(r.izoh);g('oy').scrollTop=0;yukla(1)},function(e){b.disabled=false;x.textContent=T(e.message)})}));t.appendChild(tg('Yopish','',yop));o.appendChild(t)})}
-// 🎤 iPhone ovozi uchun ElevenLabs kaliti (faqat direktor; server ovozOchiq bo'lgandagina ko'rinadi)
-function ovozKalit(){oyna(function(o){o.appendChild(el('h2','',T('iPhone ovozini ulash')));var p=el('p','',H.ovoz?T('Ulangan. Kalitni almashtirish uchun yangisini qo\'ying.'):T('Hali ulanmagan.'));o.appendChild(p);
- o.appendChild(el('p','',T("iPhone'da 🎤 bosib aytgan gapingiz matnga aylanishi uchun ElevenLabs'ga yuboriladi. AKS ovozni saqlamaydi.")));
- var a=el('a','ulk',T('Kalit olish (ElevenLabs)'));a.href='https://elevenlabs.io/app/developers/api-keys';a.target='_blank';a.rel='noopener noreferrer';o.appendChild(a);
- var l=el('label','',T('Kalit (sk_ bilan boshlanadi)')),i=el('input');i.type='password';i.autocomplete='off';i.id='ovk';l.htmlFor='ovk';o.appendChild(l);o.appendChild(i);var x=xatoQ(o),t=el('div','t2');
- t.appendChild(tg('Ulash','o',function(b){if(!i.value.trim()){x.textContent=T('Kalitni qo\'ying.');return}b.disabled=true;x.textContent=T('Tekshirilyapti…');rpc1('hkOvozKalit',[i.value.trim()]).then(function(){i.value='';x.textContent='';b.remove();[a,l,i].forEach(function(z){z.hidden=true});p.textContent=T('✓ Ulandi. Endi iPhone\'da 🎤 ni bosib gapirib ko\'ring.');yukla(1)},function(e){b.disabled=false;x.textContent=T(e.message)})}));t.appendChild(tg('Yopish','',yop));o.appendChild(t)})}
+// 🎤 iPhone ovozi: ElevenLabs'ni ulash, bitta-bittadan uch qadam (faqat direktor). Qadam telefonda saqlanadi — ElevenLabs sahifasidan qaytganda o'sha joyidan davom etadi.
+// Avval ElevenLabs'dagi «modelni yaxshilash» o'chiriladi, kalit katagi shundan keyin chiqadi. Tugma nomlari — ElevenLabs hujjatlaridan (29.12.2026)
+function ovozKalit(){var n=H.ovoz?3:Math.min(3,Math.max(1,Number(ls('hk_ovq'))||1));function och(z){n=z;ls('hk_ovq',String(z));oyna(chizQ)}
+ function chizQ(o){o.appendChild(el('h2','',T('iPhone ovozini ulash')+(H.ovoz?'':' · '+n+' / 3')));
+  function ulk(m,u){var a=el('a','ulk',T(m));a.href=u;a.target='_blank';a.rel='noopener noreferrer';o.appendChild(a)}
+  function gap(m){o.appendChild(el('p','',T(m)))}
+  function past(m){var t=el('div','t2');t.appendChild(tg(m,'o',function(){och(n+1)}));t.appendChild(n>1?tg('Orqaga','',function(){och(n-1)}):tg('Yopish','',yop));o.appendChild(t)}
+  if(n===1){gap("Gaplaringiz pul haqida, shuning uchun avval ElevenLabs ovozingizni o'z modelini o'rgatishga ishlatmaydigan qilamiz.");ulk("ElevenLabs'ni ochish",'https://elevenlabs.io/app');
+   gap("O'ng tepadagi profil belgisini bosing: «Terms and privacy», keyin «Data use».");gap('«Improve the models for everyone» ni o\'chirib, «Update your choice» ni bosing.');past("O'chirdim, keyingisi");return}
+  if(n===2){ulk('Kalit sahifasini ochish','https://elevenlabs.io/app/developers/api-keys');gap('«Create Key» ni bosing, nomiga AKS deb yozing.');gap('«Restrict Key» yoniq tursin. Ruxsatlardan faqat «Speech to Text» ni yoqing, qolganiga tegmang.');
+   gap('«Credit Limit» katagi chiqsa, 5000 deb yozing. Yana «Create Key» ni bosib, chiqqan kalitni nusxalang: u bir marta ko\'rsatiladi.');past('Nusxaladim, keyingisi');return}
+  var p=el('p','',H.ovoz?T('Ulangan. Kalitni almashtirish uchun yangisini qo\'ying.'):T('Nusxalangan kalitni shu katakka qo\'ying. Uni hech qaysi chatga yozmang.'));o.appendChild(p);
+  var l=el('label','',T('Kalit (sk_ bilan boshlanadi)')),i=el('input');i.type='password';i.autocomplete='off';i.id='ovk';l.htmlFor='ovk';o.appendChild(l);o.appendChild(i);var x=xatoQ(o),t=el('div','t2');
+  t.appendChild(tg('Ulash','o',function(b){if(!i.value.trim()){x.textContent=T('Kalitni qo\'ying.');return}b.disabled=true;x.textContent=T('Tekshirilyapti…');rpc1('hkOvozKalit',[i.value.trim()]).then(function(){i.value='';x.textContent='';ls('hk_ovq','1');t.textContent='';t.appendChild(tg('Yopish','',yop));l.hidden=i.hidden=true;p.textContent=T('✓ Ulandi. Endi iPhone\'da shu oynani ochib, 🎤 ni bosing va gapiring.');yukla(1)},function(e){b.disabled=false;x.textContent=T(e.message)})}));
+  t.appendChild(H.ovoz?tg('Yopish','',yop):tg('Orqaga','',function(){och(2)}));o.appendChild(t)}
+ oyna(chizQ)}
 g('men').onclick=function(){if(!H)return;oyna(function(o){o.appendChild(el('h2','',T('Hisob-kitob')));var m=el('div','men2');function q(n,f){m.appendChild(tg(n,'',f))}
  if(H.admin){(H.xonalar||[]).forEach(function(z){if(z.xona!==XONA){var b=el('button','',T('Haqiqiy hisob: ')+z.nom);b.type='button';b.onclick=function(){yop();XONA=z.xona;TOMON='d';yukla(1,1)};m.appendChild(b)}});if(!H.sinov)q('Sinov oynasi',function(){yop();XONA='sinov';yukla(1,1)})}
  q("Boshlang'ich qoldiqni yozish",function(){forma(null,1)});q("Qo'lda yozish",function(){forma(null)});
@@ -238,12 +248,12 @@ function rasmK(){var r=g('ras');r.textContent='';r.hidden=!RASM;if(!RASM)return;
 // ---- 🎤 gapirib yozish. Android: telefon brauzerining o'zbekcha tanigichi. iPhone: Apple o'zbekchani bilmaydi — ovoz yozib olinadi, matnga server aylantiradi (hkOvoz)
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,sr=null,yz=null;
 var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-var KLV="Bu telefonda tugma o'zbekchani tanimadi. Klaviaturadagi 🎤 belgisini bosib gapiring.",KLI="iPhone o'zbekcha gapni o'zi yozib bera olmaydi: Apple ovozli yozishga o'zbek tilini qo'shmagan. Hozircha qo'lda yozing.";
+var KLV="Bu telefonda tugma o'zbekchani tanimadi. Klaviaturadagi 🎤 belgisini bosib gapiring.",KLI="iPhone o'zbekcha gapni o'zi yozib bera olmaydi: Apple ovozli yozishga o'zbek tilini qo'shmagan. Hozircha qo'lda yozing.",KLU="iPhone'da ovoz hali ulanmagan. Tepadagi ⋮ ni bosib, «iPhone ovozini ulash» ni tanlang.";
 var RUX='Mikrofonga ruxsat berilmagan. Telefon so\'raganda «Ruxsat berish» ni bosing.',KOR="Yozuvni ko'rib chiqing, keyin ➤ ni bosing.";
 function toxta(){if(sr){var z=sr;sr=null;try{z.stop()}catch(e){}g('mik').className=''}if(yz)yz.tugat(1)}
 function qoshGap(bosh,t){OVOZ=true;mat.value=[bosh,t].filter(Boolean).join(' ').slice(0,2000);boy();mat.scrollTop=mat.scrollHeight}
 g('mik').onclick=function(){if(sr){toxta();hol('');return}if(yz){yz.tugat();return}
- if(IOS){if(H&&H.ovoz&&window.MediaRecorder&&navigator.mediaDevices)yozibOl();else{hol(KLI,1);mat.focus()}return}   // ovoz FAQAT iPhone'da tashqi xizmatga boradi
+ if(IOS){if(H&&H.ovoz&&window.MediaRecorder&&navigator.mediaDevices)yozibOl();else if(H&&H.ovozOchiq)hol(KLU,1);else{hol(KLI,1);mat.focus()}return}   // ovoz FAQAT iPhone'da tashqi xizmatga boradi
  if(!SR){hol(KLV,1);mat.focus();return}
  var z=new SR(),bosh=mat.value.trim(),nat=false;sr=z;z.lang='uz-UZ';z.interimResults=true;z.continuous=!/Android/i.test(navigator.userAgent);z.maxAlternatives=1;
  z.onstart=function(){if(sr===z){g('mik').className='on';hol('Eshityapman, gapiring…')}};

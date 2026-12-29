@@ -1,6 +1,6 @@
 // AKS TIZIM — 💬 Hisob-kitob: ovozni matnga aylantirish (29.12.2026). iPhone'da brauzer tanigichi o'zbekchani bilmaydi (Apple ro'yxatida yo'q),
 // shuning uchun u yerda oyna ovozni yozib oladi, matnga ElevenLabs aylantiradi. Android'da avvalgidek telefonning o'z tanigichi ishlaydi.
-// 🔒 IKKITA QULF: 1) env.ovozOchiq — direktor «ovozim ElevenLabs'ga yuborilsin» deb rozi bo'lgandan keyin yoqiladi; 2) kalit fayli — uni direktor
+// 🔒 IKKITA QULF: 1) env.ovozOchiq — direktor roziligi (29.12.2026 da berdi, faqat iPhone uchun); 2) kalit fayli — uni direktor
 // oynaning o'zida kiritadi. Ikkalasi bo'lmasa hech qanday ovoz serverdan tashqariga chiqmaydi. Ovoz AKS'da ham, bazada ham saqlanmaydi.
 'use strict';
 const fs = require('fs');

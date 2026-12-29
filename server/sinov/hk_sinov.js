@@ -63,7 +63,7 @@ teng('savol belgisi: nima tushdi', A.ajrat('kechadan beri nima tushdi', 'd').tur
 { const OV = require('../lib/hk_ovoz'), xato = f => { try { f(); return ''; } catch (e) { return e.message; } }, b64 = b => b.toString('base64'), mp4 = Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42', 'latin1'), Buffer.alloc(3000)]);
   teng('ovoz: iPhone mp4', OV.ovozTekshir('data:audio/mp4;codecs=mp4a.40.2;base64,' + b64(mp4)).mime, 'audio/mp4'); teng('ovoz: bo\'sh', /eshitilmadi/.test(xato(() => OV.ovozTekshir('data:audio/mp4;base64,' + b64(mp4.subarray(0, 500))))), true);
   teng('ovoz: boshqa fayl', /ovoz emas/.test(xato(() => OV.ovozTekshir('data:audio/mp4;base64,' + b64(Buffer.alloc(3000, 65))))), true); teng('ovoz: rasm', /o'qilmadi/.test(xato(() => OV.ovozTekshir('data:image/png;base64,AAAA'))), true);
-  teng('ovoz: rozilikkacha yopiq', [OV.ochiq(), OV.bor()], [false, false]); }
+  teng('ovoz: kalitsiz yopiq', OV.bor(), false); }
 
 console.log((yom ? '✗ ' + yom + ' ta xato, ' : '✓ ') + ok + ' ta to\'g\'ri');
 process.exit(yom ? 1 : 0);
