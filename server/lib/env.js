@@ -45,6 +45,10 @@ module.exports = {
   claudeKalit: E.CLAUDE_KALIT || '/opt/aks/private/claude.key',
   claudeModel: E.CLAUDE_MODEL || 'claude-opus-5-6',
   claudeUrl: E.CLAUDE_URL || '',
+  // 29.12.2026: 🎤 iPhone ovozi (lib/hk_ovoz.js). ovozOchiq — direktor ovozi ElevenLabs'ga yuborilishiga ROZI bo'lgandan keyin shu yerda true qilinadi; OVOZ_* — faqat sinov uchun
+  ovozOchiq: E.OVOZ_OCHIQ === '1' || false,
+  ovozKalit: E.OVOZ_KALIT || '/opt/aks/private/ovoz.key',
+  ovozUrl: E.OVOZ_URL || 'https://api.elevenlabs.io',
   // 1-kompaniya (Angor Karvon Saroy) jadvali; boshqa kompaniyalar bazadagi kompaniyalar jadvalidan olinadi
   // Telegram bot kaliti (23.10.2026 reja, 1-qadam): faqat /opt/aks/.env da (TG_TOKEN=…); bo'sh bo'lsa — Telegram avvalgidek Koprik orqali. TG_GURUH — hisobot guruhi chat ID.
   tgToken: E.TG_TOKEN || '',

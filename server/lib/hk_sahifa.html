@@ -20,7 +20,7 @@ main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12p
 .ich{max-width:680px;margin:0 auto}
 .kun{text-align:center;margin:12px 0 8px;font-size:13px;color:#667085}
 .x{margin:0 0 10px;display:flex;flex-direction:column;align-items:flex-start;max-width:90%}.x.men{margin-left:auto;align-items:flex-end}.x.til{max-width:none;align-items:center;color:#667085;font-size:13px}
-.b{background:#fff;border-radius:14px 14px 14px 4px;padding:9px 12px;box-shadow:0 1px 1px rgba(16,24,40,.08);overflow-wrap:anywhere;white-space:pre-wrap}.men .b{background:#D7F0E2;border-radius:14px 14px 4px 14px}.x.cl .b{background:#EDEBFA}
+.b{background:#fff;border-radius:14px 14px 14px 4px;padding:9px 12px;box-shadow:0 1px 1px rgba(16,24,40,.08);overflow-wrap:anywhere;white-space:pre-wrap}.men .b{background:#D7F0E2;border-radius:14px 14px 4px 14px}.x.cl .b{background:#EDEBFA}.x.das .b{background:#F2F4F7;border:1px solid #D0D5DD}
 .b small{display:block;color:#667085;font-size:12px;margin-top:3px;text-align:right}.b .kim{display:block;font-size:12px;color:#475467;font-weight:bold;margin-bottom:2px;text-align:left}
 .b img{display:block;max-width:220px;max-height:260px;border-radius:10px;margin-bottom:4px}.b .rb{border:1px solid #98A2B3;background:#fff;border-radius:10px;padding:10px 14px;display:block;margin-bottom:4px}
 .oq{font-size:13px;color:#667085;margin:4px 4px 0}
@@ -39,7 +39,7 @@ footer{flex:none;background:#fff;border-top:1px solid #D0D5DD;padding:8px}
 #hol{max-width:680px;margin:0 auto 6px;font-size:14px;color:#475467;padding:0 8px}#hol.x2{color:#B42318}
 #ras{max-width:680px;margin:0 auto 6px;display:flex;align-items:center;gap:8px;font-size:14px}#ras img{height:56px;border-radius:8px}#ras button{border:1px solid #98A2B3;background:#fff;border-radius:8px;padding:7px 11px}
 #fon{position:fixed;left:0;right:0;top:0;height:100%;height:var(--bal,100%);padding-bottom:var(--past,0px);background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}#oy{background:#fff;width:100%;max-width:520px;max-height:94%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 18px}@media(min-width:620px){#fon{align-items:center}#oy{border-radius:18px}}
-#oy .qad{border-bottom:1px solid #EAECF0;padding:6px 0 8px}#oy .qad a{display:block;background:#E4EAE7;color:#0B3D2E;font-weight:bold;text-decoration:none;border-radius:10px;padding:12px;margin:4px 0}#oy .qad+b{display:block;margin-top:12px}#oy .ekr{margin-top:10px;font-size:12px;color:#667085;text-align:center}#oy h2{font-size:18px;margin:0 0 6px}#oy p{margin:6px 0;color:#475467;font-size:15px}#oy label{display:block;font-size:14px;color:#475467;margin:11px 0 5px}#oy input,#oy select,#oy textarea{width:100%;font:inherit;padding:12px;border:1px solid #98A2B3;border-radius:10px;background:#fff;color:inherit}#oy .xa{color:#B42318;margin-top:10px;font-size:14px}
+#oy .qad{border-bottom:1px solid #EAECF0;padding:6px 0 8px}#oy .qad a,#oy .ulk{display:block;background:#E4EAE7;color:#0B3D2E;font-weight:bold;text-decoration:none;border-radius:10px;padding:12px;margin:4px 0}#oy .qad+b{display:block;margin-top:12px}#oy .ekr{margin-top:10px;font-size:12px;color:#667085;text-align:center}#oy h2{font-size:18px;margin:0 0 6px}#oy p{margin:6px 0;color:#475467;font-size:15px}#oy label{display:block;font-size:14px;color:#475467;margin:11px 0 5px}#oy input,#oy select,#oy textarea{width:100%;font:inherit;padding:12px;border:1px solid #98A2B3;border-radius:10px;background:#fff;color:inherit}#oy .xa{color:#B42318;margin-top:10px;font-size:14px}
 #oy .men2 button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EAECF0;background:#fff;padding:14px 4px}#oy .jf{display:flex;gap:8px}#oy .jf>div{flex:1;min-width:0}#oy .kt img{width:100%;border-radius:10px}#oy ol{padding-left:20px;margin:8px 0;color:#475467;font-size:15px}#oy li{margin:5px 0}
 .jad{background:#fff;border-radius:12px;padding:4px 12px}.jad .q{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EAECF0}.jad .q:last-child{border:0}.jad small{display:block;color:#667085;font-size:13px;overflow-wrap:anywhere}.jad .s{text-align:right;white-space:nowrap}
 .chip{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.chip button{border:1px solid #98A2B3;background:#fff;border-radius:18px;padding:8px 13px;font-size:14px}.chip button.f{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
@@ -67,7 +67,7 @@ function olcha(){var v=window.visualViewport,h=window.innerHeight,R=document.doc
 olcha();addEventListener('resize',olcha);addEventListener('orientationchange',function(){setTimeout(olcha,300)});if(window.visualViewport)visualViewport.addEventListener('resize',olcha);
 // ---- alifbo: ilovadagi tanlov (aks_alifbo) bilan bir xil; odamlar yozgan gap o'girilmaydi
 function kr(){return ls('aks_alifbo')==='kr'}
-function lk(t){var S=['AKS TIZIM','AKS','Claude','API','Chrome','sk-ant-','platform.claude.com','claude.ai/settings/billing','claude.ai','Organization','Settings','Billing','API keys','API credits','Link organization','Create key','Somewhere else','Linked account','Scope','Expires','Default','Never','Copy'];S.sort(function(a,b){return b.length-a.length});
+function lk(t){var S=['AKS TIZIM','AKS','ElevenLabs','iPhone','Apple','sk_','Claude','API','Chrome','sk-ant-','platform.claude.com','claude.ai/settings/billing','claude.ai','Organization','Settings','Billing','API keys','API credits','Link organization','Create key','Somewhere else','Linked account','Scope','Expires','Default','Never','Copy'];S.sort(function(a,b){return b.length-a.length});
  S.forEach(function(w,i){t=t.split(w).join('\u0001'+i+'\u0002')});t=t.replace(/[ʻʼ‘’`]/g,"'");
  [["O'",'Ў'],["o'",'ў'],["G'",'Ғ'],["g'",'ғ'],['Sh','Ш'],['sh','ш'],['Ch','Ч'],['ch','ч'],['Yo','Ё'],['yo','ё'],['Yu','Ю'],['yu','ю'],['Ya','Я'],['ya','я'],['Ye','Е'],['ye','е']].forEach(function(d){t=t.split(d[0]).join(d[1])});
  t=t.replace(/(^|[^A-Za-zЀ-ӿ])([Ee])/g,function(m,a,b){return a+(b==='E'?'Э':'э')});
@@ -93,7 +93,7 @@ function rpc1(fn,a){return ses().then(function(s){return xom(fn,[s].concat(a||[]
 var OL=0,TMR=0;
 function yukla(majbur,past){var my=++OL;return rpc('hkHolat',{belgi:majbur?'':(H&&H.belgi)||'',soni:SONI,hammasi:TAB==='y'}).then(function(r){if(my!==OL)return;if(eskirgan(r.vs))return;if(g('hol').dataset.t==='aloqa')hol('');if(!r.bir){var y=!H||past||pastda();H=r;XONA=r.xona;chiz(y)}},function(e){if(my!==OL)return;hol(e.message,1,'aloqa')}).then(keyin)}
 // saytga yangi sahifa chiqqan bo'lsa ochiq turgan oyna o'zi yangilanadi (yozilayotgan gap yo'q paytda, har talqinga bir marta)
-function eskirgan(v){if(!v||v===VS||mat.value||RASM||YUB||sr||!g('fon').hidden)return false;try{if(sessionStorage.getItem('hk_vs')===v)return false;sessionStorage.setItem('hk_vs',v)}catch(e){return false}location.reload();return true}
+function eskirgan(v){if(!v||v===VS||mat.value||RASM||YUB||sr||yz||g('mik').disabled||!g('fon').hidden)return false;try{if(sessionStorage.getItem('hk_vs')===v)return false;sessionStorage.setItem('hk_vs',v)}catch(e){return false}location.reload();return true}
 function oqilyapti(){return !!(H&&H.xabarlar.some(function(m){return(m.kim==='d'||m.kim==='b')&&!m.turi&&m.usul!=='qolda'&&Date.now()-new Date(m.vaqt)<120000}))}
 function keyin(){clearTimeout(TMR);var t=Date.now()-FAOL;if(document.hidden||t>840000)return;TMR=setTimeout(function(){yukla()},oqilyapti()?1300:t<60000?4000:12000)}   // 14 daqiqa tegilmasa so'rov to'xtaydi — sessiya o'zi uzayib yurmasin
 document.addEventListener('visibilitychange',function(){if(!document.hidden){FAOL=Date.now();yukla()}});
@@ -128,8 +128,8 @@ function yozishma(R){
  var kun='',YX={};H.yozuvlar.forEach(function(y){(YX[y.xabar_id]=YX[y.xabar_id]||[]).push(y)});
  H.xabarlar.forEach(function(m){var k=kunI(m.vaqt);if(k!==kun){kun=k;R.appendChild(el('div','kun',k))}
   if(m.kim==='t'){R.appendChild(el('div','x til',T(m.matn)));return}
-  var men=m.kim===H.kim,x=el('div','x'+(men?' men':'')+(m.kim==='c'?' cl':'')),b=el('div','b');
-  if(!men)b.appendChild(el('span','kim',m.kim==='c'?'Claude':(H.sinov?T(m.kim==='d'?'Direktor':'Buxgalter'):ism(m.fish))));
+  var men=m.kim===H.kim,x=el('div','x'+(men?' men':'')+(m.kim==='c'?(m.usul==='claude'?' cl':' das'):'')),b=el('div','b');
+  if(!men)b.appendChild(el('span','kim',m.kim==='c'?(m.usul==='claude'?'Claude':T(H.claude?'Oddiy dastur':'Oddiy dastur (Claude ulanmagan)')):(H.sinov?T(m.kim==='d'?'Direktor':'Buxgalter'):ism(m.fish))));
   (m.rasm||[]).forEach(function(i){rasmQoy(b,i)});if(m.matn)b.appendChild(document.createTextNode(m.kim==='c'?T(m.matn):m.matn));
   b.appendChild(el('small','',(m.usul==='ovoz'?'🎤 ':'')+soatI(m.vaqt)));x.appendChild(b);
   if((m.kim==='d'||m.kim==='b')&&!m.turi&&m.usul!=='qolda')x.appendChild(el('div','oq',T("O'qilyapti…")));
@@ -205,10 +205,16 @@ function kalit(){oyna(function(o){o.appendChild(el('h2','',T("Claude'ni ulash"))
  o.appendChild(el('p','',T('Kalit faqat shu oynaga yoziladi. Uni hech kimga yubormang, Telegramga ham tashlamang.')));
  var l=el('label','',T('API kaliti (sk-ant- bilan boshlanadi)')),i=el('input');i.type='password';i.autocomplete='off';i.id='klt';l.htmlFor='klt';o.appendChild(l);o.appendChild(i);var x=xatoQ(o),t=el('div','t2');
  t.appendChild(tg('Ulash','o',function(b){if(!i.value.trim()){x.textContent=T('Kalitni qo\'ying.');return}b.disabled=true;x.textContent=T('Tekshirilyapti…');rpc1('hkKalitQoy',[i.value.trim()]).then(function(r){i.value='';x.textContent='';b.remove();[q,l,i].forEach(function(z){z.hidden=true});p.textContent=r.sinov?T('✓ Claude ulandi va sinov gapini to\'g\'ri tushundi. Endi oynada gap yozib ko\'ring.'):T('Kalit saqlandi, lekin sinovdan o\'tmadi. ')+T(r.izoh);g('oy').scrollTop=0;yukla(1)},function(e){b.disabled=false;x.textContent=T(e.message)})}));t.appendChild(tg('Yopish','',yop));o.appendChild(t)})}
+// 🎤 iPhone ovozi uchun ElevenLabs kaliti (faqat direktor; server ovozOchiq bo'lgandagina ko'rinadi)
+function ovozKalit(){oyna(function(o){o.appendChild(el('h2','',T('iPhone ovozini ulash')));var p=el('p','',H.ovoz?T('Ulangan. Kalitni almashtirish uchun yangisini qo\'ying.'):T('Hali ulanmagan.'));o.appendChild(p);
+ o.appendChild(el('p','',T("iPhone'da 🎤 bosib aytgan gapingiz matnga aylanishi uchun ElevenLabs'ga yuboriladi. AKS ovozni saqlamaydi.")));
+ var a=el('a','ulk',T('Kalit olish (ElevenLabs)'));a.href='https://elevenlabs.io/app/developers/api-keys';a.target='_blank';a.rel='noopener noreferrer';o.appendChild(a);
+ var l=el('label','',T('Kalit (sk_ bilan boshlanadi)')),i=el('input');i.type='password';i.autocomplete='off';i.id='ovk';l.htmlFor='ovk';o.appendChild(l);o.appendChild(i);var x=xatoQ(o),t=el('div','t2');
+ t.appendChild(tg('Ulash','o',function(b){if(!i.value.trim()){x.textContent=T('Kalitni qo\'ying.');return}b.disabled=true;x.textContent=T('Tekshirilyapti…');rpc1('hkOvozKalit',[i.value.trim()]).then(function(){i.value='';x.textContent='';b.remove();[a,l,i].forEach(function(z){z.hidden=true});p.textContent=T('✓ Ulandi. Endi iPhone\'da 🎤 ni bosib gapirib ko\'ring.');yukla(1)},function(e){b.disabled=false;x.textContent=T(e.message)})}));t.appendChild(tg('Yopish','',yop));o.appendChild(t)})}
 g('men').onclick=function(){if(!H)return;oyna(function(o){o.appendChild(el('h2','',T('Hisob-kitob')));var m=el('div','men2');function q(n,f){m.appendChild(tg(n,'',f))}
  if(H.admin){(H.xonalar||[]).forEach(function(z){if(z.xona!==XONA){var b=el('button','',T('Haqiqiy hisob: ')+z.nom);b.type='button';b.onclick=function(){yop();XONA=z.xona;TOMON='d';yukla(1,1)};m.appendChild(b)}});if(!H.sinov)q('Sinov oynasi',function(){yop();XONA='sinov';yukla(1,1)})}
  q("Boshlang'ich qoldiqni yozish",function(){forma(null,1)});q("Qo'lda yozish",function(){forma(null)});
- if(H.admin)q("Claude'ni ulash",kalit);
+ if(H.admin)q("Claude'ni ulash",kalit);if(H.ovozOchiq)q('iPhone ovozini ulash',ovozKalit);
  if(H.sinov)q('Sinovni boshidan boshlash',function(b){b.disabled=true;rpc1('hkSinovYangi').then(function(){yop();yukla(1,1)},function(e){yop();hol(e.message,1)})});
  var a=el('button','',kr()?'Lotin alifbosi':'Кирилл алифбоси');a.type='button';a.onclick=function(){ls('aks_alifbo',kr()?'lo':'kr');yop();chiz()};m.appendChild(a);o.appendChild(m);yopT(o);o.appendChild(el('div','ekr',[T('Ekran'),screen.width+'×'+screen.height,window.innerHeight,window.visualViewport?Math.round(visualViewport.height):'-',PAST,VS].join(' · ')))})};
 g('ort').onclick=function(){location.href='/'};
@@ -229,17 +235,40 @@ g('ras1').onclick=function(){g('fay').click()};
 g('fay').onchange=function(){var f=g('fay').files[0];g('fay').value='';if(!f)return;hol('Rasm tayyorlanyapti…');var u=URL.createObjectURL(f),i=new Image();i.onload=function(){var k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=el('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);RASM=c.toDataURL('image/jpeg',.78);hol('');rasmK()};i.onerror=function(){URL.revokeObjectURL(u);hol('Bu rasm ochilmadi. Boshqasini tanlang.',1)};i.src=u};
 function rasmK(){var r=g('ras');r.textContent='';r.hidden=!RASM;if(!RASM)return;var i=el('img');i.src=RASM;i.alt='';r.appendChild(i);r.appendChild(el('span','',T('Rasm qo\'shildi')));r.appendChild(tg('Olib tashlash','',function(){RASM=null;rasmK()}))}
 
-// ---- 🎤 gapirib yozish: telefon brauzerining o'zbekcha tanigichi; bo'lmasa — klaviatura mikrofoni
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,sr=null;
-var KLV="Bu telefonda tugma o'zbekchani tanimadi. Klaviaturadagi 🎤 belgisini bosib gapiring.";
-function toxta(){if(sr){var z=sr;sr=null;try{z.stop()}catch(e){}g('mik').className=''}}
-g('mik').onclick=function(){if(sr){toxta();hol('');return}if(!SR){hol(KLV,1);mat.focus();return}
- var z=new SR(),bosh=mat.value.trim(),aniq='',nat=false;sr=z;z.lang='uz-UZ';z.interimResults=true;z.continuous=!/Android/i.test(navigator.userAgent);z.maxAlternatives=1;
+// ---- 🎤 gapirib yozish. Android: telefon brauzerining o'zbekcha tanigichi. iPhone: Apple o'zbekchani bilmaydi — ovoz yozib olinadi, matnga server aylantiradi (hkOvoz)
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,sr=null,yz=null;
+var IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+var KLV="Bu telefonda tugma o'zbekchani tanimadi. Klaviaturadagi 🎤 belgisini bosib gapiring.",KLI="iPhone o'zbekcha gapni o'zi yozib bera olmaydi: Apple ovozli yozishga o'zbek tilini qo'shmagan. Hozircha qo'lda yozing.";
+var RUX='Mikrofonga ruxsat berilmagan. Telefon so\'raganda «Ruxsat berish» ni bosing.',KOR="Yozuvni ko'rib chiqing, keyin ➤ ni bosing.";
+function toxta(){if(sr){var z=sr;sr=null;try{z.stop()}catch(e){}g('mik').className=''}if(yz)yz.tugat(1)}
+function qoshGap(bosh,t){OVOZ=true;mat.value=[bosh,t].filter(Boolean).join(' ').slice(0,2000);boy();mat.scrollTop=mat.scrollHeight}
+g('mik').onclick=function(){if(sr){toxta();hol('');return}if(yz){yz.tugat();return}
+ if(IOS){if(H&&H.ovoz&&window.MediaRecorder&&navigator.mediaDevices)yozibOl();else{hol(KLI,1);mat.focus()}return}   // ovoz FAQAT iPhone'da tashqi xizmatga boradi
+ if(!SR){hol(KLV,1);mat.focus();return}
+ var z=new SR(),bosh=mat.value.trim(),nat=false;sr=z;z.lang='uz-UZ';z.interimResults=true;z.continuous=!/Android/i.test(navigator.userAgent);z.maxAlternatives=1;
  z.onstart=function(){if(sr===z){g('mik').className='on';hol('Eshityapman, gapiring…')}};
- z.onresult=function(e){var t='',a='';for(var i=0;i<e.results.length;i++){if(e.results[i].isFinal)a+=e.results[i][0].transcript+' ';else t+=e.results[i][0].transcript}aniq=a;nat=true;OVOZ=true;mat.value=[bosh,(a+t).replace(/\s+/g,' ').trim()].filter(Boolean).join(' ');boy();mat.scrollTop=mat.scrollHeight};
- z.onerror=function(e){var k=e.error;if(sr===z)sr=null;g('mik').className='';hol(k==='not-allowed'?'Mikrofonga ruxsat berilmagan. Telefon so\'raganda «Ruxsat berish» ni bosing.':k==='no-speech'?'Ovoz eshitilmadi. Yana bosib gapiring.':k==='aborted'?'':k==='network'?"Ovozni tanish uchun internet kerak.":KLV,k!=='aborted')};
- z.onend=function(){if(sr===z){sr=null;g('mik').className='';hol(nat?"Yozuvni ko'rib chiqing, keyin ➤ ni bosing.":'')}else if(nat&&!YUB&&mat.value)hol("Yozuvni ko'rib chiqing, keyin ➤ ni bosing.")};
+ z.onresult=function(e){var t='',a='';for(var i=0;i<e.results.length;i++){if(e.results[i].isFinal)a+=e.results[i][0].transcript+' ';else t+=e.results[i][0].transcript}nat=true;qoshGap(bosh,(a+t).replace(/\s+/g,' ').trim())};
+ z.onerror=function(e){var k=e.error;if(sr===z)sr=null;g('mik').className='';hol(k==='not-allowed'?RUX:k==='no-speech'?'Ovoz eshitilmadi. Yana bosib gapiring.':k==='aborted'?'':k==='network'?"Ovozni tanish uchun internet kerak.":KLV,k!=='aborted')};
+ z.onend=function(){if(sr===z){sr=null;g('mik').className='';hol(nat?KOR:'')}else if(nat&&!YUB&&mat.value)hol(KOR)};
  try{z.start()}catch(e){sr=null;hol(KLV,1)}};
+// yozib olish: bosish — boshlaydi, yana bosish — tugatadi (60 soniyada o'zi tugaydi). Mikrofon har safar to'liq bo'shatiladi
+var SEK=60;
+function yozibOl(){var bosh=mat.value.trim(),oqim=null,rec=null,B=[],tm=0,bekor=false,tugadi=false,t0=0;
+ function yop1(){clearInterval(tm);if(oqim)oqim.getTracks().forEach(function(t){t.stop()});oqim=null;g('mik').className='';if(yz===bu)yz=null}
+ var bu={tugat:function(b){if(tugadi)return;tugadi=true;bekor=!!b;if(rec&&rec.state!=='inactive'){try{rec.stop()}catch(e){yop1()}}else yop1()}};yz=bu;hol('Mikrofon ochilyapti…');
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(o){oqim=o;if(tugadi){yop1();return}
+  var tur=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].filter(function(x){try{return MediaRecorder.isTypeSupported(x)}catch(e){return false}})[0];
+  rec=new MediaRecorder(o,Object.assign({audioBitsPerSecond:48000},tur?{mimeType:tur}:{}));
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)B.push(e.data)};
+  rec.onerror=function(){bekor=true;yop1();hol('Ovoz yozilmadi. Yana bosib gapiring.',1)};
+  rec.onstop=function(){var uz=Date.now()-t0;yop1();if(bekor)return;if(uz<600||!B.length){hol('Ovoz eshitilmadi. 🎤 ni bosing, gapiring, tugagach yana bosing.',1);return}aylantir(new Blob(B,{type:(rec.mimeType||tur||B[0].type||'audio/mp4')}),bosh)};
+  t0=Date.now();rec.start();g('mik').className='on';FAOL=Date.now();
+  var say=function(){var s=Math.floor((Date.now()-t0)/1000);hol(T('Gapiring. Tugagach 🎤 ni yana bosing. ')+s+T(' soniya'));if(s>=SEK)bu.tugat()};say();tm=setInterval(say,500)
+ }).catch(function(e){tugadi=true;yop1();hol(e&&e.name==='NotAllowedError'?RUX:e&&e.name==='NotFoundError'?'Bu qurilmada mikrofon topilmadi.':'Mikrofon ochilmadi. Oynani yopib qayta oching.',1)})}
+function aylantir(bl,bosh){var m=g('mik');m.disabled=true;hol('Matnga aylantirilyapti…');var f=new FileReader();
+ f.onerror=function(){m.disabled=false;hol('Ovoz o\'qilmadi. Yana bosib gapiring.',1)};
+ f.onload=function(){rpc('hkOvoz',{ovoz:f.result}).then(function(r){qoshGap(mat.value.trim()||bosh,r.matn);hol(KOR)},function(e){hol(e.message,1)}).then(function(){m.disabled=false})};f.readAsDataURL(bl)}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&yz)yz.tugat()});
 
 yukla(1,1);
 })();

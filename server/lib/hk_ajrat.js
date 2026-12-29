@@ -163,7 +163,7 @@ function egasiOl(gap) { const k = /([\p{L}][\p{L}']*(?:\s+(?:aka|opa))?)(?:ning|
 // matn → { turi, yozuvlar:[{tur,tiyin,valyuta,tomon,egasi,egasi2,nima,shakl,reja,shubha}] }
 function ajrat(matn, kim) {
   const toliq = String(matn || '').replace(/\s+/g, ' ').trim(), m = lot(toliq).toLowerCase(), H = summalar(toliq).filter(x => x.aniq);
-  if (!H.length) return { turi: so(m, F.savol) ? 'savol' : 'gap', yozuvlar: [] };
+  if (!H.length) return { turi: so(m, F.savol) || /(^|[^a-z'])(nima|necha|jami|hisobot|qoldiq)/.test(m) ? 'savol' : 'gap', yozuvlar: [] };
   if (so(m, F.savol) && !so(m, F.menBerdim) && !so(m, F.menOldim)) return { turi: 'savol', yozuvlar: [] };
   // har summa o'z bo'lagida: ajratuvchi — vergul, nuqta, «va», «keyin». Fe'li yo'q bo'lak keyingi/oldingi fe'lni oladi
   const kes = [0]; for (let i = 1; i < H.length; i++) { const ora = m.slice(H[i - 1].o, H[i].b), z = /[,;.!\n]|\s(?:va|keyin|yana|undan)\s/.exec(ora); kes.push(z ? H[i - 1].o + z.index + 1 : H[i].b); } kes.push(m.length + 1);
@@ -179,4 +179,4 @@ function ajrat(matn, kim) {
   return { turi: Y.every(y => y.reja) ? 'topshiriq' : 'yozuv', yozuvlar: Y };
 }
 
-module.exports = { ajrat, summalar, yonalish, tomonOl };
+module.exports = { ajrat, summalar, yonalish, tomonOl, lot };

@@ -39,5 +39,31 @@ teng("ko'chirish", [r.qoldiq.UZS / 100, r.egalar.map(e => e.nom + ':' + e.tiyin 
 teng('pul', [H.pul(-1234567800), H.pul(50050, 'USD')], ["-12 345 678 so'm", '500,50 $']);
 teng('tanlash', H.tanla([y(1, 'chiqim', 5e6, { tomon: 'Sardor aka' }), y(2, 'chiqim', 2e6, { tomon: 'Botir' })], { tomon: 'sardor' }).jami, { UZS: { chiqim: 500000000 } });
 
+// 5) savol: davr va yo'nalish Claude'siz (29.12.2026 — «bugun qancha pul tushdi» ga umumiy qoldiq aytilgan edi). Bugun — 29.12.2026, seshanba
+const SV = require('../lib/hk_savol'), BU = '2026-12-29';
+const Q = (t, k) => { const v = SV.savolOl(t, k || 'd', BU); return [v.davr ? v.davr.dan + '..' + v.davr.gacha : '', v.tur.join('+'), v.tomon].join('|'); };
+[['bugun qancha pul tushdi', '2026-12-29..2026-12-29|kirim|'], ['Бугун қанча пул тушди', '2026-12-29..2026-12-29|kirim|'], ['kecha qancha sarf bo\'ldi', '2026-12-28..2026-12-28|chiqim|'], ['shu hafta qancha xarajat qildik', '2026-12-28..2026-12-29|chiqim|'],
+  ['o\'tgan hafta nima tushdi', '2026-12-21..2026-12-27|kirim|'], ['25-dekabrda qancha tushdi', '2026-12-25..2026-12-25|kirim|'], ['25.12.2026 da qancha', '2026-12-25..2026-12-25||'], ['1-dekabrdan 15-dekabrgacha qancha tushdi', '2026-12-01..2026-12-15|kirim|'],
+  ['20-dekabrdan beri senga qancha berdim', '2026-12-20..2026-12-29|d_b|'], ['Sardorga qancha berdik', '|chiqim|Sardor'], ['Karimovdan qancha oldik', '|kirim|Karimov'], ['oxirgi 3 kunda qancha tushdi', '2026-12-27..2026-12-29|kirim|'],
+  ['noyabrda qancha tushdi', '2026-11-01..2026-11-30|kirim|'], ['o\'tgan oy qancha tushdi', '2026-11-01..2026-11-30|kirim|'], ['Buxgalterda qancha pulim qoldi?', '||'], ['kechadan beri nima tushdi', '2026-12-28..2026-12-29|kirim|'],
+].forEach(([t, k]) => teng('savol: ' + t, Q(t), k));
+teng('savol yilboshi: 30-dekabr — o\'tgan yil', SV.savolOl('30-dekabrda qancha tushdi', 'd', '2027-01-02').davr.dan, '2026-12-30');
+teng('savol belgisi: nima tushdi', A.ajrat('kechadan beri nima tushdi', 'd').turi, 'savol');
+{ const y = (id, tur, som, sana, holat, q) => Object.assign({ id, tur, tiyin: som * 100, valyuta: 'UZS', tomon: '', egasi: '', egasi2: '', nima: '', sana, holat, reja: false, storno_id: null }, q);
+  const L = [y(1, 'kirim', 3000000, BU, 'tasdiq', { tomon: 'Karimov' }), y(2, 'kirim', 9000000, '2026-12-28', 'tasdiq'), y(3, 'kirim', 700000, BU, 'kutmoqda'), y(4, 'chiqim', 500000, BU, 'tasdiq')], gap = Z => 'QOLDIQ ' + H.hisobla(Z).qoldiq.UZS / 100;
+  const J = (t, aks) => SV.javobYoz(L, SV.savolOl(t, 'd', BU), 'd', gap, aks);
+  teng('javob: bugun tushgani, kechagisi qo\'shilmaydi', /Bugun \(29\.12\.2026\)[^]*olgan|oldi: 3 000 000 so'm/.test(J('bugun qancha pul tushdi')) && !/9 000 000|12 000 000|QOLDIQ/.test(J('bugun qancha pul tushdi')), true);
+  teng('javob: kutayotgani alohida', /Yana 1 ta yozuv tasdiq kutyapti/.test(J('bugun qancha pul tushdi')), true);
+  teng('javob: AKS tushumi', /AKS bo'yicha mijozlardan tushgan to'lov: 12 345 678 so'm/.test(J('bugun qancha pul tushdi', { summa: 12345678 })), true);
+  teng('javob: AKS o\'qilmasa raqam yo\'q', /o'qib bo'lmadi/.test(J('bugun qancha pul tushdi', { xato: 1 })), true);
+  teng('javob: yozuv yo\'q kun', /tasdiqlangan kirim yozuvi yo'q/.test(J('25-dekabrda qancha tushdi')), true);
+  teng('javob: qoldiq', J('qancha pul qoldi'), 'QOLDIQ 11500000'); teng('javob: kechagi qoldiq', J('kecha qancha qoldi'), '28.12.2026 kuni oxiriga: QOLDIQ 9000000');
+  teng('javob: tushunmasa ochiq aytadi', /^Bu savolni to'liq tushunmadim/.test(J('ishlar qalay?')), true); }
+// 6) ovoz: faqat ovoz fayli o'tadi, ikkala qulf ochilmaguncha hech narsa yuborilmaydi
+{ const OV = require('../lib/hk_ovoz'), xato = f => { try { f(); return ''; } catch (e) { return e.message; } }, b64 = b => b.toString('base64'), mp4 = Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42', 'latin1'), Buffer.alloc(3000)]);
+  teng('ovoz: iPhone mp4', OV.ovozTekshir('data:audio/mp4;codecs=mp4a.40.2;base64,' + b64(mp4)).mime, 'audio/mp4'); teng('ovoz: bo\'sh', /eshitilmadi/.test(xato(() => OV.ovozTekshir('data:audio/mp4;base64,' + b64(mp4.subarray(0, 500))))), true);
+  teng('ovoz: boshqa fayl', /ovoz emas/.test(xato(() => OV.ovozTekshir('data:audio/mp4;base64,' + b64(Buffer.alloc(3000, 65))))), true); teng('ovoz: rasm', /o'qilmadi/.test(xato(() => OV.ovozTekshir('data:image/png;base64,AAAA'))), true);
+  teng('ovoz: rozilikkacha yopiq', [OV.ochiq(), OV.bor()], [false, false]); }
+
 console.log((yom ? '✗ ' + yom + ' ta xato, ' : '✓ ') + ok + ' ta to\'g\'ri');
 process.exit(yom ? 1 : 0);

@@ -12,6 +12,8 @@ const { q, pool } = require('../lib/db');
 const H = require('../lib/hk_hisob');
 const AJ = require('../lib/hk_ajrat');
 const C = require('../lib/hk_claude');
+const SV = require('../lib/hk_savol');
+const OV = require('../lib/hk_ovoz');
 
 const HUQUQ = 'hisob_kitob';
 const s = v => String(v == null ? '' : v).trim();
@@ -29,8 +31,8 @@ async function kir(kodSes) {
   return u;
 }
 async function hamkorlar() {   // «hisob_kitob» huquqi berilgan ishlayotgan xodimlar — direktorning haqiqiy xonalari
-  const r = await q(`SELECT xodim_id, fish FROM v_xodimlar WHERE kompaniya_id = 1 AND holat = 'Ishlayapti' AND huquqlar @> ARRAY['${HUQUQ}'] AND NOT huquqlar @> ARRAY['admin'] ORDER BY qator_no`);
-  return r.rows.map(x => ({ xona: 'x' + x.xodim_id, nom: x.fish }));
+  const r = await q(`SELECT xodim_id, fish, huquqlar @> ARRAY['tolov'] AS tolov FROM v_xodimlar WHERE kompaniya_id = 1 AND holat = 'Ishlayapti' AND huquqlar @> ARRAY['${HUQUQ}'] AND NOT huquqlar @> ARRAY['admin'] ORDER BY qator_no`);
+  return r.rows.map(x => ({ xona: 'x' + x.xodim_id, nom: x.fish, tolov: x.tolov }));
 }
 async function sinovXona() {
   const r = await q(`SELECT max(substr(xona, 7)::int) n FROM hk_xabar WHERE xona ~ '^sinov-[0-9]{1,6}$'`);
@@ -74,7 +76,7 @@ async function hkHolat([kodSes, d]) {
   const T = tuzatilgan(Y), dan = M.length ? M[0].id : 0;
   Y.forEach(y => { y.tuzatildi = T[y.id] || ''; });
   return { belgi: b, vs, xona: X.sinov ? 'sinov' : X.xona, kim: X.kim, sinov: X.sinov, hamkor: X.hamkor, ozi: X.sinov ? (X.kim === 'd' ? 'Direktor' : 'Buxgalter') : u.fish, admin: u.admin,
-    xonalar: u.admin ? X.royxat : [], hisob: H.hisobla(Y), xabarlar: M, yozuvlar: d.hammasi ? Y : Y.filter(y => y.xabar_id >= dan || y.holat === 'kutmoqda'), yana, claude: C.bor(), bugun: bugun() };
+    xonalar: u.admin ? X.royxat : [], hisob: H.hisobla(Y), xabarlar: M, yozuvlar: d.hammasi ? Y : Y.filter(y => y.xabar_id >= dan || y.holat === 'kutmoqda'), yana, claude: C.bor(), ovoz: OV.bor(), ovozOchiq: u.admin && OV.ochiq(), bugun: bugun() };
 }
 // bosh sahifadagi tugma uchun: menga tegishli, tasdiq kutayotgan yozuvlar soni
 async function hkSoni([kodSes]) {
@@ -142,13 +144,13 @@ async function tahlil(xid) {
     const Y = await yozuvlar(m.xona);
     if (C.bor()) { try { r = await claudeAjrat(m, Y); manba = 'claude'; } catch (e) { xato = C.sabab(e); console.error('hk claude:', e && e.status || '', xato); } }
     if (!r) { r = AJ.ajrat(m.matn, m.kim); r.savol = ''; r.filtr = null; }
-    let javob = '';
-    if (r.turi === 'savol' && !r.yozuvlar.length) javob = await savolJavob(m, Y, r.filtr, manba === 'claude');
-    else if (r.savol) javob = r.savol;
+    let javob = '', kimdan = 'dastur';   // javobni kim yozdi: 'claude' yoki 'dastur' — oynada shu nom chiqadi (29.12.2026: dastur javobi «Claude» deb ko'rinib, chalg'itgan edi)
+    if (r.turi === 'savol' && !r.yozuvlar.length) ({ javob, kimdan } = await savolJavob(m, Y, r.filtr, manba === 'claude'));
+    else if (r.savol) { javob = r.savol; kimdan = manba === 'claude' ? 'claude' : 'dastur'; }
     await tx(async c => {
       await tahlilQosh(c, xid, r.turi, manba, xato);
       for (const y of r.yozuvlar) await yozuvQosh(c, X, m.kim, u, xid, Object.assign({ usul: manba }, y));
-      if (javob) await xabarQosh(c, X, null, { kim: 'c', matn: javob, usul: 'tizim', javob_id: xid });
+      if (javob) await xabarQosh(c, X, null, { kim: 'c', matn: javob, usul: kimdan, javob_id: xid });
     });
   } catch (e) { if (e.code !== '23505') throw e; }   // 23505 — boshqa jarayon ulgurgan
   finally { jarayonda.delete(xid); }
@@ -185,8 +187,21 @@ function qoldiqGap(h, kim) {
     G.push(x === 0 ? 'So\'mda qoldiq: 0 so\'m, hech kim hech kimga qarz emas' : x > 0 ? (kim === 'd' ? 'Buxgalterda turgan pulingiz: ' : 'Sizda turgan pul: ') + H.pul(x, v) : (kim === 'd' ? 'Siz buxgalterga berishingiz kerak: ' : 'Direktor sizga berishi kerak: ') + H.pul(-x, v)); });
   return G.join('. ') + '.' + (h.kutmoqda ? ' Tasdiq kutayotgan yozuvlar: ' + h.kutmoqda + ' ta, ular bu hisobga kirmagan.' : '');
 }
-async function savolJavob(m, Y, filtr, claude) {
-  const h = H.hisobla(Y), oddiy = qoldiqGap(h, m.kim); if (!claude) return oddiy;
+// 💰 AKS'dagi mijozlar to'lovi (davr bo'yicha) — kunlik Telegram hisobotidagi hisob bilan bitta (lib/kunlik_xabar.js hisob09b), faqat O'QILADI.
+// Faqat direktor so'raganda; xonada xodim ham bo'lsa — faqat uning AKS'da «tolov» huquqi bo'lsa (u to'lovlarni shundoq ham ko'radi).
+const TUSHUM_KUN = 100;
+async function aksTushum(xona, kim, dan, gacha) {
+  if (kim !== 'd' || !dan || !gacha || (Date.parse(gacha) - Date.parse(dan)) / 864e5 > TUSHUM_KUN) return null;
+  if (!/^sinov-/.test(xona)) { const h = (await hamkorlar()).find(z => z.xona === xona); if (!h || !h.tolov) return null; }
+  try { return { summa: (await require('../lib/kunlik_xabar').hisob09b(dan, gacha)).tushum }; } catch (e) { console.error('hk tushum:', e.message); return { xato: 1 }; }
+}
+async function oddiyJavob(m, Y) {   // Claude'siz: davr, yo'nalish va ismni dasturning o'zi ajratadi (lib/hk_savol.js)
+  const v = SV.savolOl(m.matn, m.kim, bugun()), AKS = v.tushum && v.davr ? await aksTushum(m.xona, m.kim, v.davr.dan, v.davr.gacha) : null;
+  return SV.javobYoz(Y, v, m.kim, L => qoldiqGap(H.hisobla(L), m.kim), AKS);
+}
+async function savolJavob(m, Y, filtr, claude) {   // → { javob, kimdan }
+  if (!claude) return { javob: await oddiyJavob(m, Y), kimdan: 'dastur' };
+  const h = H.hisobla(Y), oddiy = qoldiqGap(h, m.kim);
   const f = Object.assign({}, filtr || {}); ['dan', 'gacha'].forEach(k => { if (!/^\d{4}-\d\d-\d\d$/.test(s(f[k]))) f[k] = ''; });
   const torroq = !!((f.tur && f.tur.length) || f.tomon || f.egasi || f.soz || f.dan || f.gacha || f.valyuta), t = H.tanla(Y, f);
   const F = ['So\'ragan odam: ' + (m.kim === 'd' ? 'direktor' : 'buxgalter'), 'Umumiy qoldiq: ' + oddiy];
@@ -196,8 +211,10 @@ async function savolJavob(m, Y, filtr, claude) {
   turJ.forEach(z => F.push(z)); t.royxat.slice(-60).forEach(y => F.push('- ' + qisqa(y)));
   if (t.royxat.length > 60) F.push('(ro\'yxatda oxirgi 60 tasi, jami esa hammasi bo\'yicha)');
   Y.filter(y => y.holat === 'kutmoqda').slice(-15).forEach(y => F.push('- KUTMOQDA: ' + qisqa(y)));
-  try { return await C.javob(m.matn, F.join('\n')); }
-  catch (e) { console.error('hk javob:', C.sabab(e)); return (torroq ? (turJ.length ? turJ.join('. ') + '. (' + t.royxat.length + ' ta yozuv.) ' : 'Bunday tasdiqlangan yozuv topilmadi. ') : '') + oddiy; }
+  const v = SV.savolOl(m.matn, m.kim, bugun()), AKS = v.tushum && f.dan ? await aksTushum(m.xona, m.kim, f.dan, f.gacha || bugun()) : null;
+  if (AKS && !AKS.xato) F.push('AKS bo\'yicha mijozlardan tushgan to\'lov (bu daftardan alohida, ' + f.dan + ' dan ' + (f.gacha || bugun()) + ' gacha): ' + H.pul(Math.round(AKS.summa * 100), 'UZS'));
+  try { return { javob: await C.javob(m.matn, F.join('\n')), kimdan: 'claude' }; }
+  catch (e) { console.error('hk javob:', C.sabab(e)); return { javob: v.davr || v.tur.length ? await oddiyJavob(m, Y) : (torroq ? (turJ.length ? turJ.join('. ') + '. (' + t.royxat.length + ' ta yozuv.) ' : 'Bunday tasdiqlangan yozuv topilmadi. ') : '') + oddiy, kimdan: 'dastur' }; }
 }
 
 // ---------------------------------------------------------------- qaror: tasdiq / rad (ikkinchi tomon), qaytarib olish (o'zi)
@@ -320,5 +337,19 @@ async function hkKalitQoy([kodSes, kalit]) {
   return Object.assign({ ok: true }, await C.gapSina(bugun()));
 }
 
-module.exports = { hkHolat, hkSoni, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkQolda, hkRasm, hkSinovYangi, hkKalitHolat, hkKalitQoy };
+// ---------------------------------------------------------------- 🎤 ovoz → matn (iPhone). Matn yozish katagiga tushadi, odam o'qib, o'zi yuboradi
+async function hkOvoz([kodSes, d]) {
+  await kir(kodSes);
+  try { return { matn: await OV.matnga((d || {}).ovoz) }; } catch (e) { if (e && e.hk) throw new S.Xato(e.message); throw e; }
+}
+async function hkOvozKalit([kodSes, kalit]) {
+  await admin(kodSes); kalit = s(kalit);
+  if (!OV.ochiq()) throw new S.Xato('Ovozni ulash hali ochilmagan.');
+  if (!OV.KALIT_RE.test(kalit)) throw new S.Xato('Bu kalitga o\'xshamaydi. ElevenLabs kaliti «sk_» bilan boshlanadi, uni to\'liq nusxalang.');
+  try { await OV.kalitSina(kalit); } catch (e) { throw new S.Xato('Kalit qabul qilinmadi: ' + (e && e.hk ? e.message : 'xato')); }
+  if (!OV.kalitYoz(kalit)) throw new S.Xato('Kalit saqlanmadi.');
+  return { ok: true };
+}
+
+module.exports = { hkHolat, hkSoni, hkYubor, hkQaror, hkBajardim, hkAniqla, hkTuzat, hkQolda, hkRasm, hkSinovYangi, hkKalitHolat, hkKalitQoy, hkOvoz, hkOvozKalit };
 Object.defineProperty(module.exports, '_ichki', { value: { kiraOladi, tahlil, HUQUQ }, enumerable: false });
